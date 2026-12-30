@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f1419" />
+  <title>Lexigen Trap Generator</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <header class="topbar" id="topbar">
+    <div class="topbar-row">
+      <div class="brand">
+        <span class="brand-logo">⚡</span>
+        <div>
+          <div class="brand-title">Lexigen Trap</div>
+          <div class="brand-sub" id="dictBadge">No dictionary loaded</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="sync-pill offline" id="syncPill" title="Sync Status">
+          <span class="dot"></span>
+          <span id="syncText">Connecting</span>
+        </span>
+        <button class="btn btn-xs btn-accent" id="btnCompetitive" title="Competitive Mode">⚔️ Match</button>
+        <button class="btn btn-xs btn-ghost" id="btnTheme" title="Toggle Dark/Light">🌓</button>
+        <button class="btn btn-xs btn-ghost hidden" id="btnAccountMenu" title="Account">👤 <span id="userBadgeName">User</span></button>
+      </div>
+    </div>
+    <nav class="nav-tabs" id="mainNav">
+      <button class="nav-tab active" data-tab="generator">Generator</button>
+      <button class="nav-tab" data-tab="dictionary">Dictionary</button>
+      <button class="nav-tab" data-tab="export">Export & Backup</button>
+      <button class="nav-tab" data-tab="team">Team & Settings</button>
+    </nav>
+  </header>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <main class="container" id="authGate">
+    <section class="card hidden" id="backendSetupCard">
+      <h2>🔗 Hubungkan Backend Shared (Supabase)</h2>
+      <p class="muted">Masukkan Project URL dan Anon Public Key dari Supabase Dashboard (Project Settings → API).</p>
+      <div class="form-grid">
+        <label class="field"><span>Supabase Project URL</span><input type="url" id="setupSbUrl" placeholder="https://xxxx.supabase.co" /></label>
+        <label class="field"><span>Supabase Anon Public Key</span><input type="text" id="setupSbKey" placeholder="eyJhbGciOiJI..." /></label>
+      </div>
+      <div class="row-actions"><button class="btn btn-primary" id="btnSaveBackend">Simpan & Hubungkan</button></div>
+    </section>
+
+    <section class="card hidden" id="authCard">
+      <div class="auth-header">
+        <h2>🔐 Masuk Shared Workspace</h2>
+        <button class="btn btn-xs btn-ghost" id="btnEditBackend">⚙ Backend Config</button>
+      </div>
+      <p class="muted">Semua user terhubung ke database kamus dan trap yang sama. User pertama yang mendaftar otomatis menjadi <b>Admin</b>.</p>
+      <div class="tab-switch">
+        <button class="btn btn-sm active" id="authTabLogin">Login</button>
+        <button class="btn btn-sm" id="authTabRegister">Daftar Akun Baru</button>
+      </div>
+      <form id="authForm" class="form-grid">
+        <label class="field"><span>Username atau Email</span><input type="text" id="authUsername" required autocomplete="username" placeholder="misal: reza" /></label>
+        <label class="field hidden" id="authDisplayGroup"><span>Nama Tampilan (ditampilkan ke tim)</span><input type="text" id="authDisplayName" placeholder="misal: Reza" /></label>
+        <label class="field"><span>Password</span><input type="password" id="authPassword" required minlength="6" autocomplete="current-password" placeholder="Minimal 6 karakter" /></label>
+        <div id="authError" class="error-text hidden"></div>
+        <button type="submit" class="btn btn-primary" id="btnAuthSubmit">Login</button>
+      </form>
+    </section>
+  </main>
+
+  <main class="container hidden" id="appWorkspace">
+    <section class="comp-bar hidden" id="competitiveBar">
+      <div class="comp-top">
+        <div class="comp-title">⚔️ COMPETITIVE MODE</div>
+        <button class="btn btn-xs btn-danger" id="btnExitCompetitive">Exit Match</button>
+      </div>
+      <div class="comp-controls">
+        <input type="search" id="compSearch" class="input-compact" placeholder="Cari pattern cepat..." />
+        <select id="compQuickFilter" class="input-compact">
+          <option value="all">Semua</option>
+          <option value="priority">★ Priority</option>
+          <option value="valid">✓ Valid</option>
+          <option value="dead">Dead/Near (≤1)</option>
+        </select>
+        <select id="compSort" class="input-compact">
+          <option value="trigger_desc">Trigger ↓</option>
+          <option value="solve_asc">Solve ↑</option>
+          <option value="ratio_desc">Ratio ↓</option>
+          <option value="priority">Priority ★</option>
+        </select>
+      </div>
+    </section>
+
+    <section id="tab-generator" class="tab-panel">
+      <div class="card compact-card" id="scanPanel">
+        <div class="card-head-toggle" id="toggleScanHeader">
+          <div><strong>🔍 Auto Discovery Engine</strong> <span class="muted small" id="scanMetaText">Belum ada scan aktif</span></div>
+          <span class="chevron" id="scanChevron">▾</span>
+        </div>
+        <div id="scanBody" class="collapsible-body">
+          <div class="grid-4">
+            <label class="field"><span>Min Pattern Len</span><input type="number" id="scanMinLen" min="1" max="15" value="2" /></label>
+            <label class="field"><span>Max Pattern Len</span><input type="number" id="scanMaxLen" min="1" max="15" value="7" /></label>
+            <label class="field"><span>Scan Mode</span>
+              <select id="scanMode">
+                <option value="both">Both (Suffix & Prefix)</option>
+                <option value="suffix">Suffix Only</option>
+                <option value="prefix">Prefix Only</option>
+              </select>
+            </label>
+            <div class="field field-btn"><span>&nbsp;</span><button class="btn btn-primary" id="btnRunScan">⚡ Scan & Share</button></div>
+          </div>
+          <div id="scanProgressBox" class="progress-wrap hidden">
+            <div class="progress-info"><span id="scanProgressLabel">Memindai kamus...</span><span id="scanProgressPct">0%</span></div>
+            <div class="progress-bar"><div class="progress-fill" id="scanProgressFill"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card compact-card" id="statsPanel">
+        <div class="stats-grid" id="statsGrid">
+          <button class="stat-chip active" data-stat="all"><span>Total</span><b id="stTotal">0</b></button>
+          <button class="stat-chip valid" data-stat="valid"><span>Valid</span><b id="stValid">0</b></button>
+          <button class="stat-chip invalid" data-stat="invalid"><span>Invalid</span><b id="stInvalid">0</b></button>
+          <button class="stat-chip" data-stat="untested"><span>Untested</span><b id="stUntested">0</b></button>
+          <button class="stat-chip valid" data-stat="match"><span>Match</span><b id="stMatch">0</b></button>
+          <button class="stat-chip invalid" data-stat="mismatch"><span>Mismatch</span><b id="stMismatch">0</b></button>
+          <button class="stat-chip" data-stat="entered"><span>Actual Isi</span><b id="stEntered">0</b></button>
+          <button class="stat-chip" data-stat="not_entered"><span>Belum Isi</span><b id="stNotEntered">0</b></button>
+          <button class="stat-chip priority" data-stat="priority"><span>★ Priority</span><b id="stPriority">0</b></button>
+        </div>
+        <div class="val-progress-row">
+          <span class="small muted" id="valProgressText">Validasi: 0% (0/0)</span>
+          <div class="progress-bar mini"><div class="progress-fill green" id="valProgressFill"></div></div>
+        </div>
+      </div>
+      <div class="card compact-card" id="filterPanel">
+        <div class="filter-top-row">
+          <input type="search" id="fltSearch" class="input-search" placeholder="Cari pattern (misal: NESIS)..." />
+          <button class="btn btn-sm btn-ghost" id="btnToggleFilters">⚙ Filter</button>
+          <button class="btn btn-sm btn-ghost" id="btnResetFilters">Reset</button>
+        </div>
+        <div id="filterDrawer" class="filter-drawer">
+          <div class="grid-filter">
+            <label class="field"><span>Min Trigger</span><input type="number" id="fltMinTrigger" min="0" placeholder="0" /></label>
+            <label class="field"><span>Min Solve</span><input type="number" id="fltMinSolve" min="0" placeholder="0" /></label>
+            <label class="field"><span>Max Solve</span><input type="number" id="fltMaxSolve" min="0" placeholder="∞" /></label>
+            <label class="field"><span>Min Length</span><input type="number" id="fltMinLen" min="1" max="15" placeholder="2" /></label>
+            <label class="field"><span>Max Length</span><input type="number" id="fltMaxLen" min="1" max="15" placeholder="7" /></label>
+            <label class="field"><span>Scan Type</span>
+              <select id="fltScanType"><option value="both">Both</option><option value="suffix">Suffix</option><option value="prefix">Prefix</option></select>
+            </label>
+            <label class="field"><span>Validation</span>
+              <select id="fltValidation"><option value="all">All</option><option value="valid">Valid</option><option value="invalid">Invalid</option><option value="untested">Untested</option></select>
+            </label>
+            <label class="field"><span>Comparison</span>
+              <select id="fltComparison">
+                <option value="all">All</option><option value="match">Match</option><option value="mismatch">Mismatch</option>
+                <option value="trigger_match">Trigger Match</option><option value="trigger_mismatch">Trigger Mismatch</option>
+                <option value="solve_match">Solve Match</option><option value="solve_mismatch">Solve Mismatch</option>
+              </select>
+            </label>
+            <label class="field"><span>Actual Data</span>
+              <select id="fltActualStatus"><option value="all">All</option><option value="entered">Actual Data Entered</option><option value="not_entered">Actual Data Not Entered</option></select>
+            </label>
+            <label class="field"><span>Priority</span>
+              <select id="fltPriority"><option value="all">All</option><option value="only">Priority Only ★</option><option value="non">Non-Priority</option></select>
+            </label>
+            <label class="field"><span>Trap Strength</span>
+              <select id="fltStrength">
+                <option value="all">All</option><option value="dead">Dead Trap</option><option value="near_dead">Near Dead</option>
+                <option value="strong">Strong</option><option value="medium">Medium</option><option value="weak">Weak</option>
+              </select>
+            </label>
+            <label class="field"><span>Sort By</span>
+              <select id="fltSort">
+                <option value="trigger_desc">DB Trigger Tertinggi</option><option value="solve_asc">DB Solve Terendah</option>
+                <option value="actual_trigger_desc">Actual Trigger Tertinggi</option><option value="actual_solve_asc">Actual Solve Terendah</option>
+                <option value="ratio_desc">Trigger/Solve Ratio</option><option value="alpha_asc">Alphabetical (A-Z)</option>
+                <option value="priority">Priority ★</option><option value="valid_first">Valid Pertama</option>
+                <option value="invalid_first">Invalid Pertama</option><option value="untested_first">Untested Pertama</option>
+              </select>
+            </label>
+          </div>
+          <label class="checkbox-inline"><input type="checkbox" id="fltPinPriorityTop" checked /><span>Selalu tempatkan Priority ★ di urutan atas</span></label>
+        </div>
+      </div>
+
+      <div class="pagination-bar" id="paginationTop">
+        <div class="pag-info" id="pagInfoText">Showing 0 patterns</div>
+        <div class="pag-size">
+          <label>Per page:
+            <select id="pageSizeSelect"><option value="25">25</option><option value="50" selected>50</option><option value="100">100</option><option value="200">200</option></select>
+          </label>
+        </div>
+      </div>
+
+      <div id="patternList" class="pattern-list"></div>
+
+      <div class="pagination-controls card compact-card" id="paginationBottom">
+        <div class="pag-buttons" id="pagButtons"></div>
+        <form class="jump-form" id="jumpForm">
+          <label>Jump to Page: <input type="number" id="jumpInput" min="1" placeholder="Page" /></label>
+          <button type="submit" class="btn btn-sm btn-primary">GO</button>
+        </form>
+      </div>
+    </section>
+    <section id="tab-dictionary" class="tab-panel hidden">
+      <div class="card">
+        <h3>📚 Database Kamus Permanen (Shared)</h3>
+        <p class="muted small" id="dictSummaryText">Memuat informasi kamus...</p>
+        <div id="dictAdminUpload" class="upload-box">
+          <h4>Upload / Perbarui Kamus (TXT, CSV, JSON)</h4>
+          <p class="muted small">Kata asli dipertahankan tanpa diubah sembarangan. Upload tidak otomatis menimpa database lama tanpa konfirmasi.</p>
+          <input type="file" id="dictFileInput" accept=".txt,.csv,.json" />
+          <div id="uploadPreviewBox" class="preview-box hidden">
+            <h4>📊 Preview Upload File: <span id="upFileName"></span></h4>
+            <div class="preview-stats" id="upPreviewStats"></div>
+            <div class="row-actions">
+              <button class="btn btn-primary" id="btnConfirmMerge">➕ Append / Merge</button>
+              <button class="btn btn-danger" id="btnConfirmReplace">⚠ Replace Database</button>
+              <button class="btn btn-ghost" id="btnCancelUpload">Batal</button>
+            </div>
+          </div>
+          <div id="uploadProgressBox" class="progress-wrap hidden">
+            <div class="progress-info"><span id="uploadProgressLabel">Mengunggah kamus ke server...</span><span id="uploadProgressPct">0%</span></div>
+            <div class="progress-bar"><div class="progress-fill" id="uploadProgressFill"></div></div>
+          </div>
+        </div>
+        <div id="dictUserNotice" class="muted small hidden">Anda login sebagai <b>User</b>. Hanya <b>Admin</b> yang dapat Replace/Merge/Restore/Hapus kamus utama.</div>
+        <div class="divider"></div>
+        <h4>🔎 Cari & Export Kamus Aktif</h4>
+        <div class="row-actions">
+          <input type="search" id="dictWordSearch" class="input-search" placeholder="Cari kata dalam kamus..." />
+          <button class="btn btn-sm btn-ghost" id="btnExportDictTxt">Export TXT</button>
+          <button class="btn btn-sm btn-ghost" id="btnExportDictJson">Export JSON</button>
+          <button class="btn btn-sm btn-danger hidden" id="btnDeleteDict">🗑 Remove DB</button>
+        </div>
+        <div id="dictSearchResultInfo" class="muted small" style="margin-top:6px;"></div>
+        <div id="dictWordResults" class="word-chips-box"></div>
+      </div>
+
+      <div class="card">
+        <h3>🕒 Riwayat Versi & Rollback</h3>
+        <p class="muted small">Setiap perubahan kamus disimpan sebagai versi baru. Admin dapat mengembalikan versi sebelumnya kapan saja.</p>
+        <div id="versionHistoryList" class="history-list"></div>
+      </div>
+    </section>
+
+    <section id="tab-export" class="tab-panel hidden">
+      <div class="card">
+        <h3>📤 Export Data Trap & Kamus</h3>
+        <div class="export-grid">
+          <button class="btn btn-ghost" id="expTrapCsv">📄 Export Trap Results (CSV)</button>
+          <button class="btn btn-ghost" id="expTrapTxt">📝 Export Trap Results (TXT)</button>
+          <button class="btn btn-ghost" id="expValJson">✓ Export Validation & Actuals (JSON)</button>
+          <button class="btn btn-ghost" id="expFullDictTxt">📚 Export Full Dictionary (TXT)</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>💾 Full Backup & Recovery</h3>
+        <p class="muted small">Backup penuh mencakup Kamus aktif, Metadata Versi, Scan Results, Validation Status, Actual Trigger/Solve, Priority, dan Pengaturan Strength.</p>
+        <div class="row-actions"><button class="btn btn-primary" id="btnDownloadFullBackup">⬇ Download Full Backup (.json)</button></div>
+        <div id="backupAdminRestore" class="hidden" style="margin-top: 14px;">
+          <h4>Restore dari File Backup (Admin Only)</h4>
+          <input type="file" id="restoreBackupInput" accept=".json" />
+          <button class="btn btn-danger hidden" id="btnRunRestoreBackup" style="margin-top:8px;">♻ Restore Full Backup</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-team" class="tab-panel hidden">
+      <div class="card">
+        <h3>⚡ Real-Time Shared Activity Feed</h3>
+        <div id="activityFeedList" class="activity-list"></div>
+      </div>
+      <div class="card">
+        <h3>🎚 Kustomisasi Trap Strength Threshold</h3>
+        <p class="muted small">Atur batas jumlah Solve untuk kategori kekuatan trap.</p>
+        <div class="grid-4">
+          <label class="field"><span>Dead Trap (Solve ≤)</span><input type="number" id="thrDead" min="0" value="0" /></label>
+          <label class="field"><span>Near Dead (Solve ≤)</span><input type="number" id="thrNearDead" min="1" value="1" /></label>
+          <label class="field"><span>Strong (Solve ≤)</span><input type="number" id="thrStrong" min="1" value="5" /></label>
+          <label class="field"><span>Medium (Solve ≤)</span><input type="number" id="thrMedium" min="1" value="20" /></label>
+        </div>
+        <div class="row-actions"><button class="btn btn-sm btn-primary" id="btnSaveThresholds">Simpan Threshold</button></div>
+      </div>
+      <div class="card">
+        <h3>👥 Anggota Tim & Hak Akses</h3>
+        <div id="teamMembersList" class="history-list"></div>
+      </div>
+      <div class="card">
+        <h3>👤 Akun Anda</h3>
+        <p class="muted small" id="currentUserInfo"></p>
+        <div class="row-actions"><button class="btn btn-sm btn-danger" id="btnLogout">Logout</button></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop hidden" id="replaceConfirmModal">
+    <div class="modal-card">
+      <h3>⚠ Konfirmasi Replace Database Kamus</h3>
+      <div id="replaceModalDetails" class="modal-details"></div>
+      <label class="checkbox-inline" style="margin: 12px 0;">
+        <input type="checkbox" id="chkConfirmReplace" />
+        <span>Saya paham database aktif akan diganti ke versi baru (versi lama tetap ada di History).</span>
+      </label>
+      <div class="row-actions">
+        <button class="btn btn-danger" id="btnFinalReplace" disabled>Ya, Replace Database</button>
+        <button class="btn btn-ghost" id="btnCloseReplaceModal">Batal</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
