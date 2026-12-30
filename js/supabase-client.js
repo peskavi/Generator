@@ -286,3 +286,35 @@ export async function rpcAdminResetPassword(userId, newPassword) {
   if (error) throw error;
   return data;
 }
+
+export async function rpcCheckAndTouchAccess() {
+  const { data, error } = await client.rpc('rpc_check_and_touch_access');
+  if (error) throw error;
+  return data;
+}
+
+export async function fetchBlockedIps() {
+  const { data, error } = await client.from('blocked_ips').select('*').order('created_at', { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+
+export async function rpcSetUserBlocked(userId, blocked, reason = '') {
+  const { data, error } = await client.rpc('rpc_set_user_blocked', {
+    p_user_id: userId, p_blocked: Boolean(blocked), p_reason: reason || null
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function rpcBlockIp(ip, reason = '') {
+  const { data, error } = await client.rpc('rpc_block_ip', { p_ip: ip, p_reason: reason || null });
+  if (error) throw error;
+  return data;
+}
+
+export async function rpcUnblockIp(ip) {
+  const { data, error } = await client.rpc('rpc_unblock_ip', { p_ip: ip });
+  if (error) throw error;
+  return data;
+}

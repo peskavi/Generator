@@ -94,6 +94,16 @@
       </form>
     </section>
 
+    <section class="card hidden" id="blockedCard" style="border-color:var(--invalid-border);">
+      <h2>⛔ Akses Diblokir</h2>
+      <p id="blockedReasonText" class="error-text"></p>
+      <p id="blockedIpText" class="muted small"></p>
+      <div class="row-actions">
+        <button class="btn btn-primary" id="btnRetryAccess">Cek Status / Coba Lagi</button>
+        <button class="btn btn-danger" id="btnBlockedLogout">Logout</button>
+      </div>
+    </section>
+
     <section class="card hidden" id="newPasswordCard">
       <h2>🔐 Buat Password Baru</h2>
       <form id="newPassForm" class="form-grid">
@@ -325,6 +335,15 @@
       <div class="card">
         <h3>👥 Anggota Tim & Hak Akses</h3>
         <div id="teamMembersList" class="history-list"></div>
+      </div>
+      <div class="card hidden" id="blockedIpsCard">
+        <h3>🚫 Daftar IP Diblokir (Admin)</h3>
+        <form id="blockIpForm" class="row-actions" style="margin-bottom:10px;">
+          <input type="text" id="inpBlockIp" required placeholder="IP Address (misal: 114.122.x.x)" style="flex:1;min-width:150px;" />
+          <input type="text" id="inpBlockIpReason" placeholder="Alasan (opsional)" style="flex:1;min-width:130px;" />
+          <button type="submit" class="btn btn-sm btn-danger">Blokir IP</button>
+        </form>
+        <div id="blockedIpsList" class="history-list"></div>
       </div>
       <div class="card">
         <h3>👤 Akun Anda & Keamanan</h3>

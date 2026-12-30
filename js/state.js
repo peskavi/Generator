@@ -211,3 +211,5 @@ export function togglePatternSelection(pattern) {
 export function clearSelectedPatterns() {
   appState.selectedPatterns = [];
 }
+
+appState.blockedIps = [];

@@ -5,7 +5,7 @@ import {
   fetchActiveDictionaryVersion, fetchDictionaryVersions, fetchDictionaryWords, uploadDictionaryVersion,
   activateDictionaryVersion, fetchActiveScanSnapshot, fetchScanItems, saveScanSnapshot, fetchAllAnnotations,
   rpcUpdateValidation, rpcUpdateActual, rpcUpdatePriority, rpcSyncAnnotationCounts, rpcRestoreAnnotations,
-  fetchActivityLogs, subscribeRealtime, unsubscribeRealtime, onAuthEvent, updateOwnPassword, sendPasswordResetEmail, rpcSetRecoveryPin, rpcHasRecoveryPin, rpcRecoverPasswordWithPin, rpcAdminResetPassword
+  fetchActivityLogs, subscribeRealtime, unsubscribeRealtime, onAuthEvent, updateOwnPassword, sendPasswordResetEmail, rpcSetRecoveryPin, rpcHasRecoveryPin, rpcRecoverPasswordWithPin, rpcAdminResetPassword, rpcCheckAndTouchAccess, fetchBlockedIps, rpcSetUserBlocked, rpcBlockIp, rpcUnblockIp
 } from './supabase-client.js';
 import { runTrapScanWorker, findPatternWords } from './scan-engine.js';
 import { appState, applyFiltersAndSort, rebuildMergedPatterns, updateSinglePatternInMemory, saveThresholds, togglePatternSelection, clearSelectedPatterns } from './state.js';
@@ -54,7 +54,7 @@ function showBackendSetup() {
 function showAuthCard() {
   document.getElementById('authGate').classList.remove('hidden');
   document.getElementById('backendSetupCard').classList.add('hidden');
-  document.getElementById('authCard').classList.remove('hidden'); document.getElementById('forgotCard').classList.add('hidden'); document.getElementById('newPasswordCard').classList.add('hidden');
+  document.getElementById('authCard').classList.remove('hidden'); document.getElementById('forgotCard').classList.add('hidden'); document.getElementById('newPasswordCard').classList.add('hidden'); document.getElementById('blockedCard').classList.add('hidden');
   document.getElementById('appWorkspace').classList.add('hidden');
 }
 
@@ -96,11 +96,18 @@ async function loadSharedWorkspace() {
   appState.pendingCount = (await getOfflineQueue()).length;
   if (!navigator.onLine) { await bootFromOfflineCache(); return; }
   try {
+    const access = await rpcCheckAndTouchAccess();
+      showBlockedScreen(access);
+      return;
+    }
     await flushOfflineQueue();
     const [dictVer, dictVers, scanSnap, anns, profiles, logs] = await Promise.all([
       fetchActiveDictionaryVersion(), fetchDictionaryVersions(), fetchActiveScanSnapshot(),
       fetchAllAnnotations(), fetchAllProfiles(), fetchActivityLogs(40)
     ]);
+    if (appState.profile?.role === 'admin') {
+      try { appState.blockedIps = await fetchBlockedIps(); } catch { appState.blockedIps = []; }
+    } else appState.blockedIps = [];
     appState.activeDictVersion = dictVer; appState.dictVersions = dictVers;
     appState.activeScanSnapshot = scanSnap; appState.profiles = profiles; appState.activityLogs = logs;
     appState.annotationsMap = new Map(anns.map((r) => [r.pattern, r]));
@@ -183,10 +190,23 @@ function setupRealtime() {
       renderTeamAndLogs();
     },
     onProfilesChange: async () => {
-      appState.profiles = await fetchAllProfiles();
-      const me = appState.profiles.find((p) => p.id === appState.user?.id);
-      if (me) appState.profile = me;
-      renderHeaderStatus(); renderDictionaryTab(); renderTeamAndLogs();
+      try {
+        const access = await rpcCheckAndTouchAccess();
+        appState.profiles = await fetchAllProfiles();
+        const me = appState.profiles.find((p) => p.id === appState.user?.id);
+        if (me) appState.profile = me;
+        if (appState.profile?.role === 'admin') appState.blockedIps = await fetchBlockedIps();
+        renderHeaderStatus(); renderDictionaryTab(); renderTeamAndLogs();
+      } catch {}
+    },
+    onBlockedIpsChange: async () => {
+      try {
+        const access = await rpcCheckAndTouchAccess();
+        if (appState.profile?.role === 'admin') {
+          appState.blockedIps = await fetchBlockedIps();
+          renderTeamAndLogs();
+        }
+      } catch {}
     }
   });
 }
@@ -724,6 +744,40 @@ function bindEvents() {
   });
 
   document.getElementById('teamMembersList').addEventListener('click', async (e) => {
+    const blkUserBtn = e.target.closest('[data-toggle-block]');
+    if (blkUserBtn) {
+      const nextBlock = blkUserBtn.dataset.nextBlock === '1';
+      const uname = blkUserBtn.dataset.username;
+      let reason = '';
+      if (nextBlock) {
+        const r = prompt(`Alasan blokir @${uname} (boleh dikosongkan):`, 'Melanggar aturan');
+        if (r === null) return;
+        reason = r;
+      }
+      try {
+        await rpcSetUserBlocked(blkUserBtn.dataset.toggleBlock, nextBlock, reason);
+        appState.profiles = await fetchAllProfiles();
+        renderTeamAndLogs();
+      } catch (err) { showToast(`Gagal: ${err.message}`, 'error'); }
+      return;
+    }
+    const blkIpBtn = e.target.closest('[data-toggle-ip-block]');
+    if (blkIpBtn) {
+      const ip = blkIpBtn.dataset.toggleIpBlock;
+      const isCurrentlyBlocked = blkIpBtn.dataset.ipBlocked === '1';
+      try {
+        if (isCurrentlyBlocked) {
+          await rpcUnblockIp(ip);
+        } else {
+          const r = prompt(`Alasan blokir IP ${ip} (boleh kosong):`, 'Penyalahgunaan');
+          if (r === null) return;
+          await rpcBlockIp(ip, r);
+        }
+        appState.blockedIps = await fetchBlockedIps();
+        renderTeamAndLogs();
+      } catch (err) { showToast(`Gagal: ${err.message}`, 'error'); }
+      return;
+    }
     const rstBtn = e.target.closest('[data-reset-pw]');
     if (rstBtn) {
       const uname = rstBtn.dataset.username;
@@ -875,5 +929,53 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('accNewPass').value = '';
       showToast('Password Anda berhasil diubah!', 'success');
     } catch (err) { showToast(`Gagal ubah password: ${err.message}`, 'error'); }
+  });
+});
+
+function showBlockedScreen(access) {
+  unsubscribeRealtime();
+  document.getElementById('appWorkspace').classList.add('hidden');
+  document.getElementById('authGate').classList.remove('hidden');
+  document.getElementById('backendSetupCard').classList.add('hidden');
+  document.getElementById('authCard').classList.add('hidden');
+  document.getElementById('forgotCard').classList.add('hidden');
+  document.getElementById('newPasswordCard').classList.add('hidden');
+  document.getElementById('blockedCard').classList.remove('hidden');
+  const jenis = access.is_user_blocked && access.is_ip_blocked
+    ? 'Akun dan IP Anda diblokir.'
+    : access.is_ip_blocked ? 'IP Anda diblokir.' : 'Akun Anda diblokir.';
+  document.getElementById('blockedReasonText').textContent = `${jenis} Alasan: ${access.reason || '-'}`;
+  document.getElementById('blockedIpText').textContent = access.ip ? `IP terdeteksi: ${access.ip}` : '';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('btnRetryAccess').addEventListener('click', () => location.reload());
+  document.getElementById('btnBlockedLogout').addEventListener('click', async () => {
+    unsubscribeRealtime(); await signOutUser(); location.reload();
+  });
+
+  document.getElementById('blockIpForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const ip = document.getElementById('inpBlockIp').value.trim();
+    const reason = document.getElementById('inpBlockIpReason').value.trim();
+    if (!ip) return;
+    try {
+      await rpcBlockIp(ip, reason);
+      document.getElementById('blockIpForm').reset();
+      appState.blockedIps = await fetchBlockedIps();
+      renderTeamAndLogs();
+      showToast(`IP ${ip} diblokir!`, 'success');
+    } catch (err) { showToast(`Gagal blokir IP: ${err.message}`, 'error'); }
+  });
+
+  document.getElementById('blockedIpsList').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-unblock-ip]');
+    if (!btn) return;
+    try {
+      await rpcUnblockIp(btn.dataset.unblockIp);
+      appState.blockedIps = await fetchBlockedIps();
+      renderTeamAndLogs();
+      showToast(`IP ${btn.dataset.unblockIp} berhasil di-unblock!`, 'success');
+    } catch (err) { showToast(`Gagal unblock IP: ${err.message}`, 'error'); }
   });
 });
