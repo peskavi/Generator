@@ -109,6 +109,7 @@ function buildPatternItemNode(item) {
   const isExpanded = appState.expandedPatterns.has(item.pattern);
   const ratioText = item.ratio >= 100 ? Math.round(item.ratio) : item.ratio.toFixed(1);
   const metaUpdate = item.updated_by_name ? `<span class="meta-hide-comp">· ${escapeHtml(item.updated_by_name)}</span>` : '';
+  const selIdx = (appState.selectedPatterns || []).indexOf(item.pattern);
 
   const box = document.createElement('div');
   box.className = `pattern-box ${statusClass}`;
@@ -120,7 +121,7 @@ function buildPatternItemNode(item) {
         <span class="pbox-pattern">${escapeHtml(item.pattern)}</span>
       </div>
       <div class="pbox-actions">
-        <button class="icon-btn sel-btn ${appState.selectedPatterns.includes(item.pattern) ? 'selected' : ''}" data-action="select-copy" title="Pilih Copy (Maks 5)">${appState.selectedPatterns.includes(item.pattern) ? '✓' + (appState.selectedPatterns.indexOf(item.pattern) + 1) : '+'}</button>
+        <button class="icon-btn sel-btn ${selIdx >= 0 ? 'selected' : ''}" data-action="select-copy" title="Pilih Copy (Maks 5)">${selIdx >= 0 ? '✓' + (selIdx + 1) : '+'}</button>
         <button class="icon-btn copy-btn" data-action="copy">COPY</button>
         <button class="icon-btn val-btn ${item.validation_status === 'valid' ? 'active-valid' : ''}" data-action="valid">✓</button>
         <button class="icon-btn val-btn ${item.validation_status === 'invalid' ? 'active-invalid' : ''}" data-action="invalid">✕</button>
@@ -258,15 +259,46 @@ export function renderTeamAndLogs() {
       <div class="history-item"><div><b>${escapeHtml(log.detail)}</b><div class="muted small">Updated by ${escapeHtml(log.actor_name)} · ${new Date(log.created_at).toLocaleString()}</div></div></div>
     `).join('');
 
-  document.getElementById('teamMembersList').innerHTML = appState.profiles.map((p) => `
-    <div class="history-item">
-      <div><b>${escapeHtml(p.display_name)}</b> <span class="muted small">(@${escapeHtml(p.username)})</span> <span class="badge ${p.role === 'admin' ? 'strong' : ''}">${p.role.toUpperCase()}</span></div>
-      ${isAdmin && p.id !== appState.profile?.id ? `<div style="display:flex;gap:4px;">
-        <button class="btn btn-xs btn-ghost" data-toggle-role="${p.id}" data-next-role="${p.role === 'admin' ? 'user' : 'admin'}">Jadikan ${p.role === 'admin' ? 'User' : 'Admin'}</button>
-        <button class="btn btn-xs btn-danger" data-reset-pw="${p.id}" data-username="${escapeAttr(p.username)}">Reset PW</button>
-      </div>` : ''}
-    </div>
-  `).join('');
+  const blockedIpSet = new Set((appState.blockedIps || []).map((b) => b.ip_address));
+  document.getElementById('teamMembersList').innerHTML = appState.profiles.map((p) => {
+    const ipBlocked = p.last_ip && blockedIpSet.has(p.last_ip);
+    return `
+      <div class="history-item" style="${p.is_blocked ? 'border-color:var(--invalid-border);background:var(--invalid-bg);' : ''}">
+        <div>
+          <b>${escapeHtml(p.display_name)}</b> <span class="muted small">(@${escapeHtml(p.username)})</span>
+          <span class="badge ${p.role === 'admin' ? 'strong' : ''}">${p.role.toUpperCase()}</span>
+          ${p.is_blocked ? '<span class="badge dead">DIBLOKIR</span>' : ''}
+          ${isAdmin && p.last_ip ? `<div class="muted small">IP: <code>${escapeHtml(p.last_ip)}</code> ${ipBlocked ? '<span class="badge dead">IP DIBLOKIR</span>' : ''}</div>` : ''}
+          ${isAdmin && p.is_blocked && p.blocked_reason ? `<div class="muted small">Alasan: ${escapeHtml(p.blocked_reason)}</div>` : ''}
+        </div>
+        ${isAdmin && p.id !== appState.profile?.id ? `<div style="display:flex;gap:4px;flex-wrap:wrap;">
+          <button class="btn btn-xs btn-ghost" data-toggle-role="${p.id}" data-next-role="${p.role === 'admin' ? 'user' : 'admin'}">${p.role === 'admin' ? 'Jadi User' : 'Jadi Admin'}</button>
+          <button class="btn btn-xs btn-ghost" data-reset-pw="${p.id}" data-username="${escapeAttr(p.username)}">Reset PW</button>
+          <button class="btn btn-xs ${p.is_blocked ? 'btn-primary' : 'btn-danger'}" data-toggle-block="${p.id}" data-next-block="${p.is_blocked ? '0' : '1'}" data-username="${escapeAttr(p.username)}">${p.is_blocked ? 'Unblock User' : 'Blokir User'}</button>
+          ${p.last_ip ? `<button class="btn btn-xs ${ipBlocked ? 'btn-primary' : 'btn-danger'}" data-toggle-ip-block="${escapeAttr(p.last_ip)}" data-ip-blocked="${ipBlocked ? '1' : '0'}">${ipBlocked ? 'Unblock IP' : 'Blokir IP'}</button>` : ''}
+        </div>` : ''}
+      </div>
+    `;
+  }).join('');
+
+  const blkCard = document.getElementById('blockedIpsCard');
+  if (blkCard) {
+    blkCard.classList.toggle('hidden', !isAdmin);
+    if (isAdmin) {
+      const blkEl = document.getElementById('blockedIpsList');
+      blkEl.innerHTML = !(appState.blockedIps || []).length
+        ? '<div class="muted small">Belum ada IP yang diblokir.</div>'
+        : appState.blockedIps.map((b) => `
+          <div class="history-item">
+            <div>
+              <code><b>${escapeHtml(b.ip_address)}</b></code>
+              <div class="muted small">${b.reason ? escapeHtml(b.reason) + ' · ' : ''}Oleh ${escapeHtml(b.blocked_by_name)} · ${new Date(b.created_at).toLocaleString()}</div>
+            </div>
+            <button class="btn btn-xs btn-primary" data-unblock-ip="${escapeAttr(b.ip_address)}">Unblock IP</button>
+          </div>
+        `).join('');
+    }
+  }
 
   if (appState.profile) {
     document.getElementById('currentUserInfo').textContent = `Login sebagai ${appState.profile.display_name} (@${appState.profile.username}) · Role: ${appState.profile.role.toUpperCase()}`;
@@ -277,18 +309,10 @@ export function renderTeamAndLogs() {
   document.getElementById('thrMedium').value = appState.thresholds.medium;
 }
 
-export function escapeHtml(str) {
-  return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
-function escapeAttr(str) { return escapeHtml(str).replace(/'/g, '&#39;'); }
-
 export function renderMultiCopyBar() {
   const bar = document.getElementById('multiCopyBar');
-  const sel = appState.selectedPatterns;
-  if (!sel.length) {
-    bar.classList.add('hidden');
-    return;
-  }
+  const sel = appState.selectedPatterns || [];
+  if (!sel.length) { bar.classList.add('hidden'); return; }
   bar.classList.remove('hidden');
   document.getElementById('multiCopyCount').textContent = `Terpilih (${sel.length}/5)`;
   document.getElementById('btnCopySelected').textContent = `📋 Copy (${sel.length})`;
@@ -297,3 +321,8 @@ export function renderMultiCopyBar() {
     <span class="mc-chip">${i + 1}. ${escapeHtml(pat)} <button type="button" data-remove-sel="${escapeAttr(pat)}">×</button></span>
   `).join('');
 }
+
+export function escapeHtml(str) {
+  return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function escapeAttr(str) { return escapeHtml(str).replace(/'/g, '&#39;'); }
