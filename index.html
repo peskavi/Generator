@@ -63,8 +63,44 @@
         <label class="field"><span>Username atau Email</span><input type="text" id="authUsername" required autocomplete="username" placeholder="misal: reza" /></label>
         <label class="field hidden" id="authDisplayGroup"><span>Nama Tampilan (ditampilkan ke tim)</span><input type="text" id="authDisplayName" placeholder="misal: Reza" /></label>
         <label class="field"><span>Password</span><input type="password" id="authPassword" required minlength="6" autocomplete="current-password" placeholder="Minimal 6 karakter" /></label>
+        <label class="field hidden" id="authRecoveryGroup"><span>Recovery PIN (min. 6 karakter/angka, untuk reset jika lupa password)</span><input type="text" id="authRecoveryPin" minlength="6" placeholder="misal: 202699" /></label>
         <div id="authError" class="error-text hidden"></div>
         <button type="submit" class="btn btn-primary" id="btnAuthSubmit">Login</button>
+      </form>
+      <div class="row-actions"><button type="button" class="link-btn" id="btnOpenForgot">Lupa Password?</button></div>
+    </section>
+
+    <section class="card hidden" id="forgotCard">
+      <div class="auth-header">
+        <h2>🔑 Pemulihan Password</h2>
+        <button class="btn btn-xs btn-ghost" id="btnBackToLogin">← Kembali Login</button>
+      </div>
+      <div class="tab-switch">
+        <button class="btn btn-sm active" id="forgotTabPin">Pakai Recovery PIN</button>
+        <button class="btn btn-sm" id="forgotTabEmail">Kirim Link Email</button>
+      </div>
+      <form id="forgotPinForm" class="form-grid">
+        <label class="field"><span>Username atau Email</span><input type="text" id="fgtPinUser" required placeholder="misal: bones" /></label>
+        <label class="field"><span>Recovery PIN Anda</span><input type="text" id="fgtPinCode" required minlength="6" placeholder="Masukkan PIN pemulihan" /></label>
+        <label class="field"><span>Password Baru</span><input type="password" id="fgtPinNewPass" required minlength="6" placeholder="Minimal 6 karakter" /></label>
+        <div id="fgtPinError" class="error-text hidden"></div>
+        <button type="submit" class="btn btn-primary" id="btnFgtPinSubmit">Reset Password Sekarang</button>
+      </form>
+      <form id="forgotEmailForm" class="form-grid hidden">
+        <p class="muted small">Khusus akun yang mendaftar memakai alamat Email asli.</p>
+        <label class="field"><span>Email Terdaftar</span><input type="email" id="fgtEmailInput" required placeholder="nama@gmail.com" /></label>
+        <div id="fgtEmailMsg" class="small hidden"></div>
+        <button type="submit" class="btn btn-primary" id="btnFgtEmailSubmit">Kirim Link Reset ke Email</button>
+      </form>
+    </section>
+
+    <section class="card hidden" id="newPasswordCard">
+      <h2>🔐 Buat Password Baru</h2>
+      <form id="newPassForm" class="form-grid">
+        <label class="field"><span>Password Baru</span><input type="password" id="rpNewPassword" required minlength="6" /></label>
+        <label class="field"><span>Ulangi Password Baru</span><input type="password" id="rpConfirmPassword" required minlength="6" /></label>
+        <div id="rpError" class="error-text hidden"></div>
+        <button type="submit" class="btn btn-primary" id="btnRpSubmit">Simpan Password Baru</button>
       </form>
     </section>
   </main>
@@ -291,11 +327,35 @@
         <div id="teamMembersList" class="history-list"></div>
       </div>
       <div class="card">
-        <h3>👤 Akun Anda</h3>
+        <h3>👤 Akun Anda & Keamanan</h3>
         <p class="muted small" id="currentUserInfo"></p>
+        <p class="small" id="recoveryPinBadge">Memeriksa status Recovery PIN...</p>
+        <form id="setPinForm" class="row-actions">
+          <input type="text" id="accRecoveryPin" minlength="6" placeholder="Atur / ubah Recovery PIN (min 6 karakter)" style="flex:1;min-width:180px;" />
+          <button type="submit" class="btn btn-sm btn-primary">Simpan PIN</button>
+        </form>
+        <form id="changePassForm" class="row-actions">
+          <input type="password" id="accNewPass" minlength="6" placeholder="Password baru (min 6 karakter)" style="flex:1;min-width:180px;" />
+          <button type="submit" class="btn btn-sm btn-ghost">Ganti Password</button>
+        </form>
         <div class="row-actions"><button class="btn btn-sm btn-danger" id="btnLogout">Logout</button></div>
       </div>
     </section>
+    <div id="multiCopyBar" class="multi-copy-bar hidden">
+      <div class="mc-top">
+        <strong id="multiCopyCount">Terpilih (0/5)</strong>
+        <div class="mc-actions">
+          <select id="multiCopySep" title="Pemisah">
+            <option value="newline">Baris baru</option>
+            <option value="space">Spasi</option>
+            <option value="comma">Koma</option>
+          </select>
+          <button class="btn btn-xs btn-primary" id="btnCopySelected">📋 Copy</button>
+          <button class="btn btn-xs btn-ghost" id="btnClearSelected">Clear</button>
+        </div>
+      </div>
+      <div id="multiCopyChips" class="mc-chips"></div>
+    </div>
   </main>
 
   <div class="modal-backdrop hidden" id="replaceConfirmModal">

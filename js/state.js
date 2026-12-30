@@ -191,3 +191,23 @@ function sortPatternList(list, sortKey, pinPriorityTop) {
     }
   });
 }
+
+appState.selectedPatterns = [];
+appState.copySeparator = localStorage.getItem('lexigen_copy_sep') || 'newline';
+
+export function togglePatternSelection(pattern) {
+  const idx = appState.selectedPatterns.indexOf(pattern);
+  if (idx >= 0) {
+    appState.selectedPatterns.splice(idx, 1);
+    return { status: 'removed', count: appState.selectedPatterns.length };
+  }
+  if (appState.selectedPatterns.length >= 5) {
+    return { status: 'limit', count: 5 };
+  }
+  appState.selectedPatterns.push(pattern);
+  return { status: 'added', count: appState.selectedPatterns.length };
+}
+
+export function clearSelectedPatterns() {
+  appState.selectedPatterns = [];
+}

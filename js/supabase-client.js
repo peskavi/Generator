@@ -7,7 +7,7 @@ export function initSupabase() {
   const { url, key } = getSupabaseConfig();
   if (!url || !key || !window.supabase) { client = null; return null; }
   client = window.supabase.createClient(url, key, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
     realtime: { params: { eventsPerSecond: 15 } }
   });
   return client;
@@ -235,4 +235,54 @@ export function subscribeRealtime(handlers) {
 
 export function unsubscribeRealtime() {
   if (client && realtimeChannel) { client.removeChannel(realtimeChannel); realtimeChannel = null; }
+}
+
+export function onAuthEvent(callback) {
+  if (!client) return null;
+  return client.auth.onAuthStateChange((event, session) => callback(event, session));
+}
+
+export async function updateOwnPassword(newPassword) {
+  const { data, error } = await client.auth.updateUser({ password: newPassword });
+  if (error) throw error;
+  return data;
+}
+
+export async function sendPasswordResetEmail(email) {
+  const { data, error } = await client.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+    redirectTo: window.location.origin + window.location.pathname
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function rpcSetRecoveryPin(pin) {
+  const { data, error } = await client.rpc('rpc_set_recovery_pin', { p_pin: pin });
+  if (error) throw error;
+  return data;
+}
+
+export async function rpcHasRecoveryPin() {
+  const { data, error } = await client.rpc('rpc_has_recovery_pin');
+  if (error) throw error;
+  return Boolean(data);
+}
+
+export async function rpcRecoverPasswordWithPin(usernameOrEmail, pin, newPassword) {
+  const { data, error } = await client.rpc('rpc_recover_password_with_pin', {
+    p_username_or_email: usernameOrEmail,
+    p_pin: pin,
+    p_new_password: newPassword
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function rpcAdminResetPassword(userId, newPassword) {
+  const { data, error } = await client.rpc('rpc_admin_reset_password', {
+    p_user_id: userId,
+    p_new_password: newPassword
+  });
+  if (error) throw error;
+  return data;
 }

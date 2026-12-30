@@ -120,6 +120,7 @@ function buildPatternItemNode(item) {
         <span class="pbox-pattern">${escapeHtml(item.pattern)}</span>
       </div>
       <div class="pbox-actions">
+        <button class="icon-btn sel-btn ${appState.selectedPatterns.includes(item.pattern) ? 'selected' : ''}" data-action="select-copy" title="Pilih Copy (Maks 5)">${appState.selectedPatterns.includes(item.pattern) ? '✓' + (appState.selectedPatterns.indexOf(item.pattern) + 1) : '+'}</button>
         <button class="icon-btn copy-btn" data-action="copy">COPY</button>
         <button class="icon-btn val-btn ${item.validation_status === 'valid' ? 'active-valid' : ''}" data-action="valid">✓</button>
         <button class="icon-btn val-btn ${item.validation_status === 'invalid' ? 'active-invalid' : ''}" data-action="invalid">✕</button>
@@ -260,7 +261,10 @@ export function renderTeamAndLogs() {
   document.getElementById('teamMembersList').innerHTML = appState.profiles.map((p) => `
     <div class="history-item">
       <div><b>${escapeHtml(p.display_name)}</b> <span class="muted small">(@${escapeHtml(p.username)})</span> <span class="badge ${p.role === 'admin' ? 'strong' : ''}">${p.role.toUpperCase()}</span></div>
-      ${isAdmin && p.id !== appState.profile?.id ? `<button class="btn btn-xs btn-ghost" data-toggle-role="${p.id}" data-next-role="${p.role === 'admin' ? 'user' : 'admin'}">Jadikan ${p.role === 'admin' ? 'User' : 'Admin'}</button>` : ''}
+      ${isAdmin && p.id !== appState.profile?.id ? `<div style="display:flex;gap:4px;">
+        <button class="btn btn-xs btn-ghost" data-toggle-role="${p.id}" data-next-role="${p.role === 'admin' ? 'user' : 'admin'}">Jadikan ${p.role === 'admin' ? 'User' : 'Admin'}</button>
+        <button class="btn btn-xs btn-danger" data-reset-pw="${p.id}" data-username="${escapeAttr(p.username)}">Reset PW</button>
+      </div>` : ''}
     </div>
   `).join('');
 
@@ -277,3 +281,19 @@ export function escapeHtml(str) {
   return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 function escapeAttr(str) { return escapeHtml(str).replace(/'/g, '&#39;'); }
+
+export function renderMultiCopyBar() {
+  const bar = document.getElementById('multiCopyBar');
+  const sel = appState.selectedPatterns;
+  if (!sel.length) {
+    bar.classList.add('hidden');
+    return;
+  }
+  bar.classList.remove('hidden');
+  document.getElementById('multiCopyCount').textContent = `Terpilih (${sel.length}/5)`;
+  document.getElementById('btnCopySelected').textContent = `📋 Copy (${sel.length})`;
+  document.getElementById('multiCopySep').value = appState.copySeparator;
+  document.getElementById('multiCopyChips').innerHTML = sel.map((pat, i) => `
+    <span class="mc-chip">${i + 1}. ${escapeHtml(pat)} <button type="button" data-remove-sel="${escapeAttr(pat)}">×</button></span>
+  `).join('');
+}

@@ -234,3 +234,35 @@ body.competitive-active .pbox-meta .meta-hide-comp { display: none; }
 .toast.success { border-left-color: var(--green-text); }
 .toast.warn { border-left-color: var(--amber-text); }
 .toast.error { border-left-color: var(--red-text); }
+
+/* MULTI-SELECT COPY (MAX 5) & RECOVERY */
+.icon-btn.sel-btn { min-width: 34px; font-size: 11px; }
+.icon-btn.sel-btn.selected {
+  background: rgba(59, 130, 246, 0.22);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.multi-copy-bar {
+  position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%);
+  width: calc(100% - 16px); max-width: 960px; z-index: 60;
+  background: var(--bg-card); border: 1px solid var(--accent);
+  border-radius: 10px; padding: 8px 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+}
+.mc-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+.mc-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.mc-actions select { width: auto; min-height: 30px; padding: 3px 6px; font-size: 12px; }
+.mc-chips { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+.mc-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: var(--bg-card-2); border: 1px solid var(--accent);
+  border-radius: 5px; padding: 2px 6px; font-family: ui-monospace, monospace; font-size: 11px; font-weight: 700;
+}
+.mc-chip button {
+  background: none; border: none; color: var(--red-text); cursor: pointer;
+  padding: 0 2px; font-weight: 800; font-size: 12px;
+}
+.link-btn {
+  background: none; border: none; color: var(--accent); padding: 4px 0;
+  font-size: 12px; font-weight: 600; cursor: pointer; text-align: left;
+}

@@ -5,11 +5,11 @@ import {
   fetchActiveDictionaryVersion, fetchDictionaryVersions, fetchDictionaryWords, uploadDictionaryVersion,
   activateDictionaryVersion, fetchActiveScanSnapshot, fetchScanItems, saveScanSnapshot, fetchAllAnnotations,
   rpcUpdateValidation, rpcUpdateActual, rpcUpdatePriority, rpcSyncAnnotationCounts, rpcRestoreAnnotations,
-  fetchActivityLogs, subscribeRealtime, unsubscribeRealtime
+  fetchActivityLogs, subscribeRealtime, unsubscribeRealtime, onAuthEvent, updateOwnPassword, sendPasswordResetEmail, rpcSetRecoveryPin, rpcHasRecoveryPin, rpcRecoverPasswordWithPin, rpcAdminResetPassword
 } from './supabase-client.js';
 import { runTrapScanWorker, findPatternWords } from './scan-engine.js';
-import { appState, applyFiltersAndSort, rebuildMergedPatterns, updateSinglePatternInMemory, saveThresholds } from './state.js';
-import { showToast, renderHeaderStatus, renderStats, renderPatternPage, renderDictionaryTab, renderDictionaryWordSearch, renderTeamAndLogs } from './ui-render.js';
+import { appState, applyFiltersAndSort, rebuildMergedPatterns, updateSinglePatternInMemory, saveThresholds, togglePatternSelection, clearSelectedPatterns } from './state.js';
+import { showToast, renderHeaderStatus, renderStats, renderPatternPage, renderDictionaryTab, renderDictionaryWordSearch, renderTeamAndLogs, renderMultiCopyBar } from './ui-render.js';
 
 let authMode = 'login';
 let pendingParsedUpload = null;
@@ -26,6 +26,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   const cfg = getSupabaseConfig();
   if (!cfg.url || !cfg.key) { showBackendSetup(); return; }
   try { initSupabase(); } catch (e) { showToast("Config salah: " + e.message, "error"); showBackendSetup(); return; }
+  onAuthEvent((event) => {
+    if (event === 'PASSWORD_RECOVERY') {
+      document.getElementById('authGate').classList.remove('hidden');
+      document.getElementById('backendSetupCard').classList.add('hidden');
+      document.getElementById('authCard').classList.add('hidden');
+      document.getElementById('forgotCard').classList.add('hidden');
+      document.getElementById('newPasswordCard').classList.remove('hidden');
+      document.getElementById('appWorkspace').classList.add('hidden');
+    }
+  });
   await checkAuthAndBoot();
 });
 
@@ -44,7 +54,7 @@ function showBackendSetup() {
 function showAuthCard() {
   document.getElementById('authGate').classList.remove('hidden');
   document.getElementById('backendSetupCard').classList.add('hidden');
-  document.getElementById('authCard').classList.remove('hidden');
+  document.getElementById('authCard').classList.remove('hidden'); document.getElementById('forgotCard').classList.add('hidden'); document.getElementById('newPasswordCard').classList.add('hidden');
   document.getElementById('appWorkspace').classList.add('hidden');
 }
 
@@ -128,7 +138,7 @@ async function loadSharedWorkspace() {
 }
 
 function renderAll() {
-  renderHeaderStatus(); renderStats(); renderPatternPage(); renderDictionaryTab(); renderTeamAndLogs();
+  renderHeaderStatus(); renderStats(); renderPatternPage(); renderMultiCopyBar(); renderDictionaryTab(); renderTeamAndLogs(); refreshRecoveryStatus();
 }
 
 function setupRealtime() {
@@ -407,13 +417,13 @@ function bindEvents() {
   document.getElementById('authTabLogin').addEventListener('click', () => {
     authMode = 'login'; document.getElementById('authTabLogin').classList.add('active');
     document.getElementById('authTabRegister').classList.remove('active');
-    document.getElementById('authDisplayGroup').classList.add('hidden');
+    document.getElementById('authDisplayGroup').classList.add('hidden'); document.getElementById('authRecoveryGroup').classList.add('hidden'); document.getElementById('authRecoveryPin').required = false;
     document.getElementById('btnAuthSubmit').textContent = 'Login';
   });
   document.getElementById('authTabRegister').addEventListener('click', () => {
     authMode = 'register'; document.getElementById('authTabRegister').classList.add('active');
     document.getElementById('authTabLogin').classList.remove('active');
-    document.getElementById('authDisplayGroup').classList.remove('hidden');
+    document.getElementById('authDisplayGroup').classList.remove('hidden'); document.getElementById('authRecoveryGroup').classList.remove('hidden'); document.getElementById('authRecoveryPin').required = true;
     document.getElementById('btnAuthSubmit').textContent = 'Daftar & Masuk';
   });
   document.getElementById('authForm').addEventListener('submit', async (e) => {
@@ -422,7 +432,14 @@ function bindEvents() {
     errEl.classList.add('hidden'); btn.disabled = true;
     try {
       const u = document.getElementById('authUsername').value, p = document.getElementById('authPassword').value, d = document.getElementById('authDisplayName').value;
-      if (authMode === 'login') await signInUser(u, p); else await signUpUser(u, p, d);
+      if (authMode === 'login') {
+        await signInUser(u, p);
+      } else {
+        const pin = document.getElementById('authRecoveryPin').value.trim();
+        if (pin.length < 6) throw new Error('Recovery PIN minimal 6 karakter/angka');
+        await signUpUser(u, p, d);
+        try { await rpcSetRecoveryPin(pin); } catch {}
+      }
       await checkAuthAndBoot();
     } catch (err) { errEl.textContent = err.message; errEl.classList.remove('hidden'); }
     finally { btn.disabled = false; }
@@ -532,6 +549,12 @@ function bindEvents() {
     if (btn) {
       const action = btn.dataset.action, box = btn.closest('.pattern-item'), pattern = btn.dataset.pattern || box?.dataset.pattern;
       if (!pattern) return;
+      if (action === 'select-copy') {
+        const res = togglePatternSelection(pattern);
+        if (res.status === 'limit') showToast('Maksimal 5 pattern yang bisa dipilih!', 'warn');
+        renderPatternPage(); renderMultiCopyBar();
+        return;
+      }
       if (action === 'copy') {
         if (await copyTextSafe(pattern)) {
           btn.textContent = 'Copied!'; btn.classList.add('copied');
@@ -701,6 +724,15 @@ function bindEvents() {
   });
 
   document.getElementById('teamMembersList').addEventListener('click', async (e) => {
+    const rstBtn = e.target.closest('[data-reset-pw]');
+    if (rstBtn) {
+      const uname = rstBtn.dataset.username;
+      const newPw = prompt(`Masukkan password baru sementara untuk @${uname} (min 6 karakter):`);
+      try {
+        await rpcAdminResetPassword(rstBtn.dataset.resetPw, newPw);
+      } catch (err) { showToast(`Gagal reset password: ${err.message}`, 'error'); }
+      return;
+    }
     const btn = e.target.closest('[data-toggle-role]');
     if (!btn) return;
     try {
@@ -709,3 +741,139 @@ function bindEvents() {
     } catch (err) { showToast(`Gagal ubah role: ${err.message}`, 'error'); }
   });
 }
+
+async function refreshRecoveryStatus() {
+  const badge = document.getElementById('recoveryPinBadge');
+  if (!badge || !appState.user || !navigator.onLine) return;
+  try {
+    const has = await rpcHasRecoveryPin();
+    badge.innerHTML = has
+      ? 'Status Recovery PIN: <b style="color:var(--green-text)">Sudah diatur ✓</b>'
+      : 'Status Recovery PIN: <b style="color:var(--amber-text)">Belum diatur ⚠ (segera isi di bawah agar bisa reset jika lupa password)</b>';
+  } catch {}
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  // Multi-Copy Bar Events
+  document.getElementById('multiCopySep').addEventListener('change', (e) => {
+    appState.copySeparator = e.target.value;
+    localStorage.setItem('lexigen_copy_sep', e.target.value);
+  });
+  document.getElementById('multiCopyChips').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-remove-sel]');
+    if (!btn) return;
+    togglePatternSelection(btn.dataset.removeSel);
+    renderPatternPage(); renderMultiCopyBar();
+  });
+  document.getElementById('btnClearSelected').addEventListener('click', () => {
+    clearSelectedPatterns(); renderPatternPage(); renderMultiCopyBar();
+  });
+  document.getElementById('btnCopySelected').addEventListener('click', async () => {
+    if (!appState.selectedPatterns.length) return;
+    const sep = appState.copySeparator === 'comma' ? ', ' : appState.copySeparator === 'space' ? ' ' : '\n';
+    const text = appState.selectedPatterns.join(sep);
+    const ok = (navigator.clipboard && window.isSecureContext)
+      ? await navigator.clipboard.writeText(text).then(() => true).catch(() => false)
+      : false;
+    if (!ok) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+    }
+    showToast(`${appState.selectedPatterns.length} pattern disalin!`, 'success');
+  });
+
+  // Lupa Password Events
+  document.getElementById('btnOpenForgot').addEventListener('click', () => {
+    document.getElementById('authCard').classList.add('hidden');
+    document.getElementById('forgotCard').classList.remove('hidden');
+  });
+  document.getElementById('btnBackToLogin').addEventListener('click', () => {
+    document.getElementById('forgotCard').classList.add('hidden');
+    document.getElementById('authCard').classList.remove('hidden');
+  });
+  document.getElementById('forgotTabPin').addEventListener('click', () => {
+    document.getElementById('forgotTabPin').classList.add('active');
+    document.getElementById('forgotTabEmail').classList.remove('active');
+    document.getElementById('forgotPinForm').classList.remove('hidden');
+    document.getElementById('forgotEmailForm').classList.add('hidden');
+  });
+  document.getElementById('forgotTabEmail').addEventListener('click', () => {
+    document.getElementById('forgotTabEmail').classList.add('active');
+    document.getElementById('forgotTabPin').classList.remove('active');
+    document.getElementById('forgotEmailForm').classList.remove('hidden');
+    document.getElementById('forgotPinForm').classList.add('hidden');
+  });
+
+  document.getElementById('forgotPinForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errEl = document.getElementById('fgtPinError'), btn = document.getElementById('btnFgtPinSubmit');
+    errEl.classList.add('hidden'); btn.disabled = true;
+    try {
+      await rpcRecoverPasswordWithPin(
+        document.getElementById('fgtPinUser').value,
+        document.getElementById('fgtPinCode').value,
+        document.getElementById('fgtPinNewPass').value
+      );
+      showToast('Password berhasil direset! Silakan login dengan password baru.', 'success');
+      document.getElementById('forgotPinForm').reset();
+      document.getElementById('forgotCard').classList.add('hidden');
+      document.getElementById('authCard').classList.remove('hidden');
+    } catch (err) {
+      errEl.textContent = err.message; errEl.classList.remove('hidden');
+    } finally { btn.disabled = false; }
+  });
+
+  document.getElementById('forgotEmailForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msgEl = document.getElementById('fgtEmailMsg'), btn = document.getElementById('btnFgtEmailSubmit');
+    msgEl.classList.add('hidden'); btn.disabled = true;
+    try {
+      await sendPasswordResetEmail(document.getElementById('fgtEmailInput').value);
+      msgEl.style.color = 'var(--green-text)';
+      msgEl.textContent = 'Link reset terkirim! Cek inbox/spam email Anda.';
+      msgEl.classList.remove('hidden');
+    } catch (err) {
+      msgEl.style.color = 'var(--red-text)';
+      msgEl.textContent = err.message;
+      msgEl.classList.remove('hidden');
+    } finally { btn.disabled = false; }
+  });
+
+  document.getElementById('newPassForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errEl = document.getElementById('rpError');
+    const p1 = document.getElementById('rpNewPassword').value;
+    const p2 = document.getElementById('rpConfirmPassword').value;
+    if (p1 !== p2) { errEl.textContent = 'Konfirmasi password tidak cocok'; errEl.classList.remove('hidden'); return; }
+    try {
+      await updateOwnPassword(p1);
+      showToast('Password baru tersimpan!', 'success');
+      location.hash = '';
+      location.reload();
+    } catch (err) { errEl.textContent = err.message; errEl.classList.remove('hidden'); }
+  });
+
+  document.getElementById('setPinForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const pin = document.getElementById('accRecoveryPin').value.trim();
+    if (pin.length < 6) { showToast('Recovery PIN minimal 6 karakter/angka', 'warn'); return; }
+    try {
+      await rpcSetRecoveryPin(pin);
+      document.getElementById('accRecoveryPin').value = '';
+      await refreshRecoveryStatus();
+      showToast('Recovery PIN berhasil disimpan!', 'success');
+    } catch (err) { showToast(`Gagal simpan PIN: ${err.message}`, 'error'); }
+  });
+
+  document.getElementById('changePassForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const pw = document.getElementById('accNewPass').value;
+    if (pw.length < 6) { showToast('Password minimal 6 karakter', 'warn'); return; }
+    try {
+      await updateOwnPassword(pw);
+      document.getElementById('accNewPass').value = '';
+      showToast('Password Anda berhasil diubah!', 'success');
+    } catch (err) { showToast(`Gagal ubah password: ${err.message}`, 'error'); }
+  });
+});
