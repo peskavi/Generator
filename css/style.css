@@ -423,3 +423,39 @@ body.competitive-active .pbox-meta .meta-hide-comp { display: none; }
   border-color: rgba(196, 181, 253, 0.42);
   color: #ddd6fe;
 }
+
+/* RETRO SAGE VALID EYES & CRT GLOW */
+[data-theme="retro-sage"] .pattern-box.status-valid {
+  position: relative;
+  overflow: hidden;
+}
+[data-theme="retro-sage"] .pattern-box.status-valid > * {
+  position: relative;
+  z-index: 1;
+}
+[data-theme="retro-sage"] .pattern-box.status-valid::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("../assets/eyes.jpg");
+  background-size: cover;
+  background-position: center 42%;
+  opacity: 0.16;
+  mix-blend-mode: screen;
+  filter: sepia(100%) hue-rotate(78deg) saturate(140%) contrast(1.15);
+  pointer-events: none;
+  z-index: 0;
+}
+[data-theme="retro-sage"] .pattern-box.status-valid .pbox-pattern {
+  color: #d7fff1;
+  text-shadow:
+    0 0 6px rgba(125, 249, 210, 0.72),
+    0 0 14px rgba(88, 214, 182, 0.38);
+}
+[data-theme="retro-sage"] .pattern-box.status-valid .valid-user-name {
+  color: #b7f7e4;
+  font-weight: 600;
+  text-shadow:
+    0 0 5px rgba(125, 249, 210, 0.65),
+    0 0 11px rgba(88, 214, 182, 0.35);
+}

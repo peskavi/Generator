@@ -108,7 +108,7 @@ function buildPatternItemNode(item) {
   const statusClass = item.validation_status === 'valid' ? 'status-valid' : item.validation_status === 'invalid' ? 'status-invalid' : '';
   const isExpanded = appState.expandedPatterns.has(item.pattern);
   const ratioText = item.ratio >= 100 ? Math.round(item.ratio) : item.ratio.toFixed(1);
-  const metaUpdate = item.updated_by_name ? `<span class="meta-hide-comp">· ${escapeHtml(item.updated_by_name)}</span>` : '';
+  const metaUpdate = item.updated_by_name ? `<span class="meta-hide-comp valid-user-name">· ${escapeHtml(item.updated_by_name)}</span>` : '';
   const selIdx = (appState.selectedPatterns || []).indexOf(item.pattern);
 
   const box = document.createElement('div');
