@@ -5,11 +5,19 @@ import {
   fetchActiveDictionaryVersion, fetchDictionaryVersions, fetchDictionaryWords, uploadDictionaryVersion,
   activateDictionaryVersion, fetchActiveScanSnapshot, fetchScanItems, saveScanSnapshot, fetchAllAnnotations,
   rpcUpdateValidation, rpcUpdateActual, rpcUpdatePriority, rpcSyncAnnotationCounts, rpcRestoreAnnotations,
-  fetchActivityLogs, subscribeRealtime, unsubscribeRealtime, onAuthEvent, updateOwnPassword, sendPasswordResetEmail, rpcSetRecoveryPin, rpcHasRecoveryPin, rpcRecoverPasswordWithPin, rpcAdminResetPassword, rpcCheckAndTouchAccess, fetchBlockedIps, rpcSetUserBlocked, rpcBlockIp, rpcUnblockIp
+  fetchActivityLogs, subscribeRealtime, unsubscribeRealtime, onAuthEvent, updateOwnPassword,
+  sendPasswordResetEmail, rpcSetRecoveryPin, rpcHasRecoveryPin, rpcRecoverPasswordWithPin,
+  rpcAdminResetPassword, rpcCheckAndTouchAccess, fetchBlockedIps, rpcSetUserBlocked, rpcBlockIp, rpcUnblockIp
 } from './supabase-client.js';
 import { runTrapScanWorker, findPatternWords } from './scan-engine.js';
-import { appState, applyFiltersAndSort, rebuildMergedPatterns, updateSinglePatternInMemory, saveThresholds, togglePatternSelection, clearSelectedPatterns } from './state.js';
-import { showToast, renderHeaderStatus, renderStats, renderPatternPage, renderDictionaryTab, renderDictionaryWordSearch, renderTeamAndLogs, renderMultiCopyBar } from './ui-render.js';
+import {
+  appState, applyFiltersAndSort, rebuildMergedPatterns, updateSinglePatternInMemory,
+  saveThresholds, togglePatternSelection, clearSelectedPatterns
+} from './state.js';
+import {
+  showToast, renderHeaderStatus, renderStats, renderPatternPage,
+  renderDictionaryTab, renderDictionaryWordSearch, renderTeamAndLogs, renderMultiCopyBar
+} from './ui-render.js';
 
 let authMode = 'login';
 let pendingParsedUpload = null;
@@ -25,13 +33,20 @@ document.addEventListener('DOMContentLoaded', async () => {
   updateOnlineStatus();
   const cfg = getSupabaseConfig();
   if (!cfg.url || !cfg.key) { showBackendSetup(); return; }
-  try { initSupabase(); } catch (e) { showToast("Config salah: " + e.message, "error"); showBackendSetup(); return; }
+  try {
+    initSupabase();
+  } catch (e) {
+    showToast('Config Supabase salah: ' + e.message, 'error');
+    showBackendSetup();
+    return;
+  }
   onAuthEvent((event) => {
     if (event === 'PASSWORD_RECOVERY') {
       document.getElementById('authGate').classList.remove('hidden');
       document.getElementById('backendSetupCard').classList.add('hidden');
       document.getElementById('authCard').classList.add('hidden');
       document.getElementById('forgotCard').classList.add('hidden');
+      document.getElementById('blockedCard').classList.add('hidden');
       document.getElementById('newPasswordCard').classList.remove('hidden');
       document.getElementById('appWorkspace').classList.add('hidden');
     }
@@ -48,14 +63,36 @@ function showBackendSetup() {
   document.getElementById('authGate').classList.remove('hidden');
   document.getElementById('backendSetupCard').classList.remove('hidden');
   document.getElementById('authCard').classList.add('hidden');
+  document.getElementById('forgotCard').classList.add('hidden');
+  document.getElementById('newPasswordCard').classList.add('hidden');
+  document.getElementById('blockedCard').classList.add('hidden');
   document.getElementById('appWorkspace').classList.add('hidden');
 }
 
 function showAuthCard() {
   document.getElementById('authGate').classList.remove('hidden');
   document.getElementById('backendSetupCard').classList.add('hidden');
-  document.getElementById('authCard').classList.remove('hidden'); document.getElementById('forgotCard').classList.add('hidden'); document.getElementById('newPasswordCard').classList.add('hidden'); document.getElementById('blockedCard').classList.add('hidden');
+  document.getElementById('authCard').classList.remove('hidden');
+  document.getElementById('forgotCard').classList.add('hidden');
+  document.getElementById('newPasswordCard').classList.add('hidden');
+  document.getElementById('blockedCard').classList.add('hidden');
   document.getElementById('appWorkspace').classList.add('hidden');
+}
+
+function showBlockedScreen(access) {
+  unsubscribeRealtime();
+  document.getElementById('appWorkspace').classList.add('hidden');
+  document.getElementById('authGate').classList.remove('hidden');
+  document.getElementById('backendSetupCard').classList.add('hidden');
+  document.getElementById('authCard').classList.add('hidden');
+  document.getElementById('forgotCard').classList.add('hidden');
+  document.getElementById('newPasswordCard').classList.add('hidden');
+  document.getElementById('blockedCard').classList.remove('hidden');
+  const jenis = access.is_user_blocked && access.is_ip_blocked
+    ? 'Akun dan IP Anda diblokir.'
+    : access.is_ip_blocked ? 'IP Anda diblokir.' : 'Akun Anda diblokir.';
+  document.getElementById('blockedReasonText').textContent = `${jenis} Alasan: ${access.reason || '-'}`;
+  document.getElementById('blockedIpText').textContent = access.ip ? `IP terdeteksi: ${access.ip}` : '';
 }
 
 async function checkAuthAndBoot() {
@@ -97,9 +134,8 @@ async function loadSharedWorkspace() {
   if (!navigator.onLine) { await bootFromOfflineCache(); return; }
   try {
     const access = await rpcCheckAndTouchAccess();
-      showBlockedScreen(access);
-      return;
-    }
+    if (!access.allowed) { showBlockedScreen(access); return; }
+
     await flushOfflineQueue();
     const [dictVer, dictVers, scanSnap, anns, profiles, logs] = await Promise.all([
       fetchActiveDictionaryVersion(), fetchDictionaryVersions(), fetchActiveScanSnapshot(),
@@ -108,6 +144,7 @@ async function loadSharedWorkspace() {
     if (appState.profile?.role === 'admin') {
       try { appState.blockedIps = await fetchBlockedIps(); } catch { appState.blockedIps = []; }
     } else appState.blockedIps = [];
+
     appState.activeDictVersion = dictVer; appState.dictVersions = dictVers;
     appState.activeScanSnapshot = scanSnap; appState.profiles = profiles; appState.activityLogs = logs;
     appState.annotationsMap = new Map(anns.map((r) => [r.pattern, r]));
@@ -145,7 +182,19 @@ async function loadSharedWorkspace() {
 }
 
 function renderAll() {
-  renderHeaderStatus(); renderStats(); renderPatternPage(); renderMultiCopyBar(); renderDictionaryTab(); renderTeamAndLogs(); refreshRecoveryStatus();
+  renderHeaderStatus(); renderStats(); renderPatternPage(); renderMultiCopyBar();
+  renderDictionaryTab(); renderTeamAndLogs(); refreshRecoveryStatus();
+}
+
+async function refreshRecoveryStatus() {
+  const badge = document.getElementById('recoveryPinBadge');
+  if (!badge || !appState.user || !navigator.onLine) return;
+  try {
+    const has = await rpcHasRecoveryPin();
+    badge.innerHTML = has
+      ? 'Status Recovery PIN: <b style="color:var(--green-text)">Sudah diatur ✓</b>'
+      : 'Status Recovery PIN: <b style="color:var(--amber-text)">Belum diatur ⚠ (segera isi di bawah agar bisa reset jika lupa password)</b>';
+  } catch {}
 }
 
 function setupRealtime() {
@@ -192,6 +241,7 @@ function setupRealtime() {
     onProfilesChange: async () => {
       try {
         const access = await rpcCheckAndTouchAccess();
+        if (!access.allowed) { showBlockedScreen(access); return; }
         appState.profiles = await fetchAllProfiles();
         const me = appState.profiles.find((p) => p.id === appState.user?.id);
         if (me) appState.profile = me;
@@ -202,6 +252,7 @@ function setupRealtime() {
     onBlockedIpsChange: async () => {
       try {
         const access = await rpcCheckAndTouchAccess();
+        if (!access.allowed) { showBlockedScreen(access); return; }
         if (appState.profile?.role === 'admin') {
           appState.blockedIps = await fetchBlockedIps();
           renderTeamAndLogs();
@@ -430,20 +481,26 @@ function bindEvents() {
   document.getElementById('btnSaveBackend').addEventListener('click', () => {
     const url = document.getElementById('setupSbUrl').value.trim(), key = document.getElementById('setupSbKey').value.trim();
     if (!url || !key) { showToast('URL dan Anon Key wajib diisi.', 'error'); return; }
-    saveSupabaseConfig(url, key); initSupabase(); checkAuthAndBoot();
+    saveSupabaseConfig(url, key);
+    try { initSupabase(); } catch (e) { showToast(e.message, 'error'); return; }
+    checkAuthAndBoot();
   });
   document.getElementById('btnEditBackend').addEventListener('click', showBackendSetup);
 
   document.getElementById('authTabLogin').addEventListener('click', () => {
     authMode = 'login'; document.getElementById('authTabLogin').classList.add('active');
     document.getElementById('authTabRegister').classList.remove('active');
-    document.getElementById('authDisplayGroup').classList.add('hidden'); document.getElementById('authRecoveryGroup').classList.add('hidden'); document.getElementById('authRecoveryPin').required = false;
+    document.getElementById('authDisplayGroup').classList.add('hidden');
+    document.getElementById('authRecoveryGroup').classList.add('hidden');
+    document.getElementById('authRecoveryPin').required = false;
     document.getElementById('btnAuthSubmit').textContent = 'Login';
   });
   document.getElementById('authTabRegister').addEventListener('click', () => {
     authMode = 'register'; document.getElementById('authTabRegister').classList.add('active');
     document.getElementById('authTabLogin').classList.remove('active');
-    document.getElementById('authDisplayGroup').classList.remove('hidden'); document.getElementById('authRecoveryGroup').classList.remove('hidden'); document.getElementById('authRecoveryPin').required = true;
+    document.getElementById('authDisplayGroup').classList.remove('hidden');
+    document.getElementById('authRecoveryGroup').classList.remove('hidden');
+    document.getElementById('authRecoveryPin').required = true;
     document.getElementById('btnAuthSubmit').textContent = 'Daftar & Masuk';
   });
   document.getElementById('authForm').addEventListener('submit', async (e) => {
@@ -465,17 +522,88 @@ function bindEvents() {
     finally { btn.disabled = false; }
   });
   document.getElementById('btnLogout').addEventListener('click', async () => { unsubscribeRealtime(); await signOutUser(); location.reload(); });
+  document.getElementById('btnRetryAccess').addEventListener('click', () => location.reload());
+  document.getElementById('btnBlockedLogout').addEventListener('click', async () => { unsubscribeRealtime(); await signOutUser(); location.reload(); });
+
+  document.getElementById('btnOpenForgot').addEventListener('click', () => {
+    document.getElementById('authCard').classList.add('hidden');
+    document.getElementById('forgotCard').classList.remove('hidden');
+  });
+  document.getElementById('btnBackToLogin').addEventListener('click', () => {
+    document.getElementById('forgotCard').classList.add('hidden');
+    document.getElementById('authCard').classList.remove('hidden');
+  });
+  document.getElementById('forgotTabPin').addEventListener('click', () => {
+    document.getElementById('forgotTabPin').classList.add('active');
+    document.getElementById('forgotTabEmail').classList.remove('active');
+    document.getElementById('forgotPinForm').classList.remove('hidden');
+    document.getElementById('forgotEmailForm').classList.add('hidden');
+  });
+  document.getElementById('forgotTabEmail').addEventListener('click', () => {
+    document.getElementById('forgotTabEmail').classList.add('active');
+    document.getElementById('forgotTabPin').classList.remove('active');
+    document.getElementById('forgotEmailForm').classList.remove('hidden');
+    document.getElementById('forgotPinForm').classList.add('hidden');
+  });
+  document.getElementById('forgotPinForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errEl = document.getElementById('fgtPinError'), btn = document.getElementById('btnFgtPinSubmit');
+    errEl.classList.add('hidden'); btn.disabled = true;
+    try {
+      await rpcRecoverPasswordWithPin(
+        document.getElementById('fgtPinUser').value,
+        document.getElementById('fgtPinCode').value,
+        document.getElementById('fgtPinNewPass').value
+      );
+      showToast('Password berhasil direset! Silakan login.', 'success');
+      document.getElementById('forgotPinForm').reset();
+      document.getElementById('forgotCard').classList.add('hidden');
+      document.getElementById('authCard').classList.remove('hidden');
+    } catch (err) { errEl.textContent = err.message; errEl.classList.remove('hidden'); }
+    finally { btn.disabled = false; }
+  });
+  document.getElementById('forgotEmailForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msgEl = document.getElementById('fgtEmailMsg'), btn = document.getElementById('btnFgtEmailSubmit');
+    msgEl.classList.add('hidden'); btn.disabled = true;
+    try {
+      await sendPasswordResetEmail(document.getElementById('fgtEmailInput').value);
+      msgEl.style.color = 'var(--green-text)'; msgEl.textContent = 'Link reset terkirim! Cek email Anda.'; msgEl.classList.remove('hidden');
+    } catch (err) {
+      msgEl.style.color = 'var(--red-text)'; msgEl.textContent = err.message; msgEl.classList.remove('hidden');
+    } finally { btn.disabled = false; }
+  });
+  document.getElementById('newPassForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errEl = document.getElementById('rpError');
+    const p1 = document.getElementById('rpNewPassword').value, p2 = document.getElementById('rpConfirmPassword').value;
+    if (p1 !== p2) { errEl.textContent = 'Konfirmasi password tidak cocok'; errEl.classList.remove('hidden'); return; }
+    try { await updateOwnPassword(p1); showToast('Password baru tersimpan!', 'success'); location.hash = ''; location.reload(); }
+    catch (err) { errEl.textContent = err.message; errEl.classList.remove('hidden'); }
+  });
+  document.getElementById('setPinForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const pin = document.getElementById('accRecoveryPin').value.trim();
+    if (pin.length < 6) { showToast('Recovery PIN minimal 6 karakter/angka', 'warn'); return; }
+    try { await rpcSetRecoveryPin(pin); document.getElementById('accRecoveryPin').value = ''; await refreshRecoveryStatus(); showToast('Recovery PIN disimpan!', 'success'); }
+    catch (err) { showToast(`Gagal simpan PIN: ${err.message}`, 'error'); }
+  });
+  document.getElementById('changePassForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const pw = document.getElementById('accNewPass').value;
+    if (pw.length < 6) { showToast('Password minimal 6 karakter', 'warn'); return; }
+    try { await updateOwnPassword(pw); document.getElementById('accNewPass').value = ''; showToast('Password diubah!', 'success'); }
+    catch (err) { showToast(`Gagal ubah password: ${err.message}`, 'error'); }
+  });
 
   document.getElementById('btnTheme').addEventListener('click', () => {
     const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', next); localStorage.setItem('lexigen_theme', next);
   });
-
   document.querySelectorAll('.nav-tab').forEach((tab) => {
     tab.addEventListener('click', () => {
       document.querySelectorAll('.nav-tab').forEach((t) => t.classList.remove('active'));
-      tab.classList.add('active');
-      appState.activeTab = tab.dataset.tab;
+      tab.classList.add('active'); appState.activeTab = tab.dataset.tab;
       document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
       document.getElementById(`tab-${tab.dataset.tab}`).classList.remove('hidden');
     });
@@ -504,8 +632,7 @@ function bindEvents() {
   const bindFlt = (id, key, isCheck = false) => {
     const el = document.getElementById(id);
     el.addEventListener(el.tagName === 'SELECT' || isCheck ? 'change' : 'input', () => {
-      appState.filters[key] = isCheck ? el.checked : el.value;
-      applyFiltersAndSort(true); renderPatternPage();
+      appState.filters[key] = isCheck ? el.checked : el.value; applyFiltersAndSort(true); renderPatternPage();
     });
   };
   bindFlt('fltSearch', 'search'); bindFlt('fltMinTrigger', 'minTrigger'); bindFlt('fltMinSolve', 'minSolve');
@@ -563,6 +690,23 @@ function bindEvents() {
     } else showToast(`Halaman harus 1 - ${totalPages}`, 'warn');
   });
 
+  document.getElementById('multiCopySep').addEventListener('change', (e) => {
+    appState.copySeparator = e.target.value; localStorage.setItem('lexigen_copy_sep', e.target.value);
+  });
+  document.getElementById('multiCopyChips').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-remove-sel]');
+    if (!btn) return;
+    togglePatternSelection(btn.dataset.removeSel); renderPatternPage(); renderMultiCopyBar();
+  });
+  document.getElementById('btnClearSelected').addEventListener('click', () => {
+    clearSelectedPatterns(); renderPatternPage(); renderMultiCopyBar();
+  });
+  document.getElementById('btnCopySelected').addEventListener('click', async () => {
+    if (!appState.selectedPatterns.length) return;
+    const sep = appState.copySeparator === 'comma' ? ', ' : appState.copySeparator === 'space' ? ' ' : '\n';
+    await copyTextSafe(appState.selectedPatterns.join(sep));
+    showToast(`${appState.selectedPatterns.length} pattern disalin!`, 'success');
+  });
   const patList = document.getElementById('patternList');
   patList.addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-action]');
@@ -572,8 +716,7 @@ function bindEvents() {
       if (action === 'select-copy') {
         const res = togglePatternSelection(pattern);
         if (res.status === 'limit') showToast('Maksimal 5 pattern yang bisa dipilih!', 'warn');
-        renderPatternPage(); renderMultiCopyBar();
-        return;
+        renderPatternPage(); renderMultiCopyBar(); return;
       }
       if (action === 'copy') {
         if (await copyTextSafe(pattern)) {
@@ -746,8 +889,7 @@ function bindEvents() {
   document.getElementById('teamMembersList').addEventListener('click', async (e) => {
     const blkUserBtn = e.target.closest('[data-toggle-block]');
     if (blkUserBtn) {
-      const nextBlock = blkUserBtn.dataset.nextBlock === '1';
-      const uname = blkUserBtn.dataset.username;
+      const nextBlock = blkUserBtn.dataset.nextBlock === '1', uname = blkUserBtn.dataset.username;
       let reason = '';
       if (nextBlock) {
         const r = prompt(`Alasan blokir @${uname} (boleh dikosongkan):`, 'Melanggar aturan');
@@ -756,25 +898,22 @@ function bindEvents() {
       }
       try {
         await rpcSetUserBlocked(blkUserBtn.dataset.toggleBlock, nextBlock, reason);
-        appState.profiles = await fetchAllProfiles();
-        renderTeamAndLogs();
+        appState.profiles = await fetchAllProfiles(); renderTeamAndLogs();
+        showToast(nextBlock ? `@${uname} berhasil diblokir!` : `Blokir @${uname} dibuka!`, 'success');
       } catch (err) { showToast(`Gagal: ${err.message}`, 'error'); }
       return;
     }
     const blkIpBtn = e.target.closest('[data-toggle-ip-block]');
     if (blkIpBtn) {
-      const ip = blkIpBtn.dataset.toggleIpBlock;
-      const isCurrentlyBlocked = blkIpBtn.dataset.ipBlocked === '1';
+      const ip = blkIpBtn.dataset.toggleIpBlock, isBlocked = blkIpBtn.dataset.ipBlocked === '1';
       try {
-        if (isCurrentlyBlocked) {
-          await rpcUnblockIp(ip);
-        } else {
+        if (isBlocked) { await rpcUnblockIp(ip); showToast(`IP ${ip} di-unblock!`, 'success'); }
+        else {
           const r = prompt(`Alasan blokir IP ${ip} (boleh kosong):`, 'Penyalahgunaan');
           if (r === null) return;
-          await rpcBlockIp(ip, r);
+          await rpcBlockIp(ip, r); showToast(`IP ${ip} diblokir!`, 'success');
         }
-        appState.blockedIps = await fetchBlockedIps();
-        renderTeamAndLogs();
+        appState.blockedIps = await fetchBlockedIps(); renderTeamAndLogs();
       } catch (err) { showToast(`Gagal: ${err.message}`, 'error'); }
       return;
     }
@@ -782,189 +921,26 @@ function bindEvents() {
     if (rstBtn) {
       const uname = rstBtn.dataset.username;
       const newPw = prompt(`Masukkan password baru sementara untuk @${uname} (min 6 karakter):`);
-      try {
-        await rpcAdminResetPassword(rstBtn.dataset.resetPw, newPw);
-      } catch (err) { showToast(`Gagal reset password: ${err.message}`, 'error'); }
+      if (!newPw || newPw.length < 6) { if (newPw !== null) showToast('Password minimal 6 karakter', 'warn'); return; }
+      try { await rpcAdminResetPassword(rstBtn.dataset.resetPw, newPw); showToast(`Password @${uname} direset!`, 'success'); }
+      catch (err) { showToast(`Gagal reset password: ${err.message}`, 'error'); }
       return;
     }
     const btn = e.target.closest('[data-toggle-role]');
     if (!btn) return;
     try {
       await setUserRole(btn.dataset.toggleRole, btn.dataset.nextRole);
-      appState.profiles = await fetchAllProfiles(); renderTeamAndLogs(); showToast('Role user diperbarui.', 'success');
+      appState.profiles = await fetchAllProfiles(); renderTeamAndLogs(); showToast('Role diperbarui.', 'success');
     } catch (err) { showToast(`Gagal ubah role: ${err.message}`, 'error'); }
-  });
-}
-
-async function refreshRecoveryStatus() {
-  const badge = document.getElementById('recoveryPinBadge');
-  if (!badge || !appState.user || !navigator.onLine) return;
-  try {
-    const has = await rpcHasRecoveryPin();
-    badge.innerHTML = has
-      ? 'Status Recovery PIN: <b style="color:var(--green-text)">Sudah diatur ✓</b>'
-      : 'Status Recovery PIN: <b style="color:var(--amber-text)">Belum diatur ⚠ (segera isi di bawah agar bisa reset jika lupa password)</b>';
-  } catch {}
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-  // Multi-Copy Bar Events
-  document.getElementById('multiCopySep').addEventListener('change', (e) => {
-    appState.copySeparator = e.target.value;
-    localStorage.setItem('lexigen_copy_sep', e.target.value);
-  });
-  document.getElementById('multiCopyChips').addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-remove-sel]');
-    if (!btn) return;
-    togglePatternSelection(btn.dataset.removeSel);
-    renderPatternPage(); renderMultiCopyBar();
-  });
-  document.getElementById('btnClearSelected').addEventListener('click', () => {
-    clearSelectedPatterns(); renderPatternPage(); renderMultiCopyBar();
-  });
-  document.getElementById('btnCopySelected').addEventListener('click', async () => {
-    if (!appState.selectedPatterns.length) return;
-    const sep = appState.copySeparator === 'comma' ? ', ' : appState.copySeparator === 'space' ? ' ' : '\n';
-    const text = appState.selectedPatterns.join(sep);
-    const ok = (navigator.clipboard && window.isSecureContext)
-      ? await navigator.clipboard.writeText(text).then(() => true).catch(() => false)
-      : false;
-    if (!ok) {
-      const ta = document.createElement('textarea');
-      ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
-    }
-    showToast(`${appState.selectedPatterns.length} pattern disalin!`, 'success');
-  });
-
-  // Lupa Password Events
-  document.getElementById('btnOpenForgot').addEventListener('click', () => {
-    document.getElementById('authCard').classList.add('hidden');
-    document.getElementById('forgotCard').classList.remove('hidden');
-  });
-  document.getElementById('btnBackToLogin').addEventListener('click', () => {
-    document.getElementById('forgotCard').classList.add('hidden');
-    document.getElementById('authCard').classList.remove('hidden');
-  });
-  document.getElementById('forgotTabPin').addEventListener('click', () => {
-    document.getElementById('forgotTabPin').classList.add('active');
-    document.getElementById('forgotTabEmail').classList.remove('active');
-    document.getElementById('forgotPinForm').classList.remove('hidden');
-    document.getElementById('forgotEmailForm').classList.add('hidden');
-  });
-  document.getElementById('forgotTabEmail').addEventListener('click', () => {
-    document.getElementById('forgotTabEmail').classList.add('active');
-    document.getElementById('forgotTabPin').classList.remove('active');
-    document.getElementById('forgotEmailForm').classList.remove('hidden');
-    document.getElementById('forgotPinForm').classList.add('hidden');
-  });
-
-  document.getElementById('forgotPinForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const errEl = document.getElementById('fgtPinError'), btn = document.getElementById('btnFgtPinSubmit');
-    errEl.classList.add('hidden'); btn.disabled = true;
-    try {
-      await rpcRecoverPasswordWithPin(
-        document.getElementById('fgtPinUser').value,
-        document.getElementById('fgtPinCode').value,
-        document.getElementById('fgtPinNewPass').value
-      );
-      showToast('Password berhasil direset! Silakan login dengan password baru.', 'success');
-      document.getElementById('forgotPinForm').reset();
-      document.getElementById('forgotCard').classList.add('hidden');
-      document.getElementById('authCard').classList.remove('hidden');
-    } catch (err) {
-      errEl.textContent = err.message; errEl.classList.remove('hidden');
-    } finally { btn.disabled = false; }
-  });
-
-  document.getElementById('forgotEmailForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const msgEl = document.getElementById('fgtEmailMsg'), btn = document.getElementById('btnFgtEmailSubmit');
-    msgEl.classList.add('hidden'); btn.disabled = true;
-    try {
-      await sendPasswordResetEmail(document.getElementById('fgtEmailInput').value);
-      msgEl.style.color = 'var(--green-text)';
-      msgEl.textContent = 'Link reset terkirim! Cek inbox/spam email Anda.';
-      msgEl.classList.remove('hidden');
-    } catch (err) {
-      msgEl.style.color = 'var(--red-text)';
-      msgEl.textContent = err.message;
-      msgEl.classList.remove('hidden');
-    } finally { btn.disabled = false; }
-  });
-
-  document.getElementById('newPassForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const errEl = document.getElementById('rpError');
-    const p1 = document.getElementById('rpNewPassword').value;
-    const p2 = document.getElementById('rpConfirmPassword').value;
-    if (p1 !== p2) { errEl.textContent = 'Konfirmasi password tidak cocok'; errEl.classList.remove('hidden'); return; }
-    try {
-      await updateOwnPassword(p1);
-      showToast('Password baru tersimpan!', 'success');
-      location.hash = '';
-      location.reload();
-    } catch (err) { errEl.textContent = err.message; errEl.classList.remove('hidden'); }
-  });
-
-  document.getElementById('setPinForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const pin = document.getElementById('accRecoveryPin').value.trim();
-    if (pin.length < 6) { showToast('Recovery PIN minimal 6 karakter/angka', 'warn'); return; }
-    try {
-      await rpcSetRecoveryPin(pin);
-      document.getElementById('accRecoveryPin').value = '';
-      await refreshRecoveryStatus();
-      showToast('Recovery PIN berhasil disimpan!', 'success');
-    } catch (err) { showToast(`Gagal simpan PIN: ${err.message}`, 'error'); }
-  });
-
-  document.getElementById('changePassForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const pw = document.getElementById('accNewPass').value;
-    if (pw.length < 6) { showToast('Password minimal 6 karakter', 'warn'); return; }
-    try {
-      await updateOwnPassword(pw);
-      document.getElementById('accNewPass').value = '';
-      showToast('Password Anda berhasil diubah!', 'success');
-    } catch (err) { showToast(`Gagal ubah password: ${err.message}`, 'error'); }
-  });
-});
-
-function showBlockedScreen(access) {
-  unsubscribeRealtime();
-  document.getElementById('appWorkspace').classList.add('hidden');
-  document.getElementById('authGate').classList.remove('hidden');
-  document.getElementById('backendSetupCard').classList.add('hidden');
-  document.getElementById('authCard').classList.add('hidden');
-  document.getElementById('forgotCard').classList.add('hidden');
-  document.getElementById('newPasswordCard').classList.add('hidden');
-  document.getElementById('blockedCard').classList.remove('hidden');
-  const jenis = access.is_user_blocked && access.is_ip_blocked
-    ? 'Akun dan IP Anda diblokir.'
-    : access.is_ip_blocked ? 'IP Anda diblokir.' : 'Akun Anda diblokir.';
-  document.getElementById('blockedReasonText').textContent = `${jenis} Alasan: ${access.reason || '-'}`;
-  document.getElementById('blockedIpText').textContent = access.ip ? `IP terdeteksi: ${access.ip}` : '';
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-  document.getElementById('btnRetryAccess').addEventListener('click', () => location.reload());
-  document.getElementById('btnBlockedLogout').addEventListener('click', async () => {
-    unsubscribeRealtime(); await signOutUser(); location.reload();
   });
 
   document.getElementById('blockIpForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const ip = document.getElementById('inpBlockIp').value.trim();
-    const reason = document.getElementById('inpBlockIpReason').value.trim();
+    const ip = document.getElementById('inpBlockIp').value.trim(), reason = document.getElementById('inpBlockIpReason').value.trim();
     if (!ip) return;
     try {
-      await rpcBlockIp(ip, reason);
-      document.getElementById('blockIpForm').reset();
-      appState.blockedIps = await fetchBlockedIps();
-      renderTeamAndLogs();
-      showToast(`IP ${ip} diblokir!`, 'success');
+      await rpcBlockIp(ip, reason); document.getElementById('blockIpForm').reset();
+      appState.blockedIps = await fetchBlockedIps(); renderTeamAndLogs(); showToast(`IP ${ip} diblokir!`, 'success');
     } catch (err) { showToast(`Gagal blokir IP: ${err.message}`, 'error'); }
   });
 
@@ -973,9 +949,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!btn) return;
     try {
       await rpcUnblockIp(btn.dataset.unblockIp);
-      appState.blockedIps = await fetchBlockedIps();
-      renderTeamAndLogs();
-      showToast(`IP ${btn.dataset.unblockIp} berhasil di-unblock!`, 'success');
+      appState.blockedIps = await fetchBlockedIps(); renderTeamAndLogs();
+      showToast(`IP ${btn.dataset.unblockIp} di-unblock!`, 'success');
     } catch (err) { showToast(`Gagal unblock IP: ${err.message}`, 'error'); }
   });
-});
+}

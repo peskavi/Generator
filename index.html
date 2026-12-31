@@ -40,7 +40,7 @@
   <script>
     window.addEventListener('error', function(e) {
       var b = document.getElementById('jsErrBanner');
-      if (b) { b.style.display = 'block'; b.textContent += 'ERR: ' + e.message + '\n'; }
+      if (b) { b.style.display = 'block'; b.textContent += 'ERR: ' + e.message + ' @ ' + (e.filename||'') + ':' + (e.lineno||'') + '\n'; }
     });
     window.addEventListener('unhandledrejection', function(e) {
       var b = document.getElementById('jsErrBanner');
@@ -403,6 +403,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=3"></script>
+  <script type="module" src="js/app.js?v=4"></script>
 </body>
 </html>
