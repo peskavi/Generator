@@ -26,9 +26,7 @@ let lastTapInfo = { pattern: null, time: 0 };
 const actualTimers = new Map();
 
 document.addEventListener('DOMContentLoaded', async () => {
-  localStorage.getItem('lexigen_theme') === 'light'
-    ? document.documentElement.setAttribute('data-theme', 'light')
-    : document.documentElement.setAttribute('data-theme', 'dark');
+  applyAppTheme(localStorage.getItem('lexigen_theme') || 'dark');
   bindEvents();
   updateOnlineStatus();
   const cfg = getSupabaseConfig();
@@ -596,9 +594,8 @@ function bindEvents() {
     catch (err) { showToast(`Gagal ubah password: ${err.message}`, 'error'); }
   });
 
-  document.getElementById('btnTheme').addEventListener('click', () => {
-    const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', next); localStorage.setItem('lexigen_theme', next);
+  document.getElementById('themeSelect').addEventListener('change', (e) => {
+    applyAppTheme(e.target.value);
   });
   document.querySelectorAll('.nav-tab').forEach((tab) => {
     tab.addEventListener('click', () => {
@@ -953,4 +950,23 @@ function bindEvents() {
       showToast(`IP ${btn.dataset.unblockIp} di-unblock!`, 'success');
     } catch (err) { showToast(`Gagal unblock IP: ${err.message}`, 'error'); }
   });
+}
+
+
+function applyAppTheme(theme) {
+  const valid = ['dark', 'light', 'retro-sage', 'y2k-blue', 'zine-lilac'];
+  const chosen = valid.includes(theme) ? theme : 'dark';
+  document.documentElement.setAttribute('data-theme', chosen);
+  localStorage.setItem('lexigen_theme', chosen);
+  const sel = document.getElementById('themeSelect');
+  if (sel) sel.value = chosen;
+  const metaColors = {
+    'dark': '#0f1419',
+    'light': '#f3f5f8',
+    'retro-sage': '#111510',
+    'y2k-blue': '#a8bdd2',
+    'zine-lilac': '#100f14'
+  };
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.setAttribute('content', metaColors[chosen] || '#0f1419');
 }

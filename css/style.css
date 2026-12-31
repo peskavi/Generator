@@ -266,3 +266,160 @@ body.competitive-active .pbox-meta .meta-hide-comp { display: none; }
   background: none; border: none; color: var(--accent); padding: 4px 0;
   font-size: 12px; font-weight: 600; cursor: pointer; text-align: left;
 }
+
+/* THEME SELECTOR DROPDOWN */
+.theme-select {
+  width: auto !important;
+  min-height: 28px !important;
+  padding: 2px 6px !important;
+  font-size: 11px !important;
+  font-weight: 600;
+  border-radius: 6px;
+  background: var(--bg-card-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+
+/* 1. RETRO OS SAGE */
+[data-theme="retro-sage"] {
+  --bg-page: #111510;
+  --bg-card: #1a2018;
+  --bg-card-2: #232b20;
+  --bg-detail: #141913;
+  --bg-input: #131712;
+  --border: #374334;
+  --text: #e7ede5;
+  --text-muted: #93a48e;
+  --accent: #84aa7d;
+  --accent-hover: #6e9468;
+  --danger: #e06c75;
+  --green-text: #7bd88f;
+  --red-text: #f38ba8;
+  --amber-text: #e5c07b;
+  --valid-bg: rgba(74, 222, 128, 0.11);
+  --valid-border: rgba(123, 216, 143, 0.42);
+  --invalid-bg: rgba(243, 139, 168, 0.11);
+  --invalid-border: rgba(243, 139, 168, 0.42);
+}
+[data-theme="retro-sage"] .topbar {
+  border-top: 3px solid #7f9e79;
+  background: #181d17;
+}
+[data-theme="retro-sage"] .btn-primary,
+[data-theme="retro-sage"] .pag-btn.active {
+  color: #0e130d;
+}
+[data-theme="retro-sage"] .badge.near_dead {
+  background: rgba(229, 192, 123, 0.14);
+  border-color: rgba(229, 192, 123, 0.4);
+}
+[data-theme="retro-sage"] .badge.dead {
+  background: rgba(243, 139, 168, 0.14);
+  border-color: rgba(243, 139, 168, 0.4);
+}
+
+/* 2. Y2K METALLIC BLUE */
+[data-theme="y2k-blue"] {
+  --bg-page: #a8bdd2;
+  --bg-card: #eef4fa;
+  --bg-card-2: #dce7f3;
+  --bg-detail: #e4edf7;
+  --bg-input: #ffffff;
+  --border: #7b93ad;
+  --text: #0e1e2f;
+  --text-muted: #496077;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --danger: #dc2626;
+  --green-text: #15803d;
+  --red-text: #dc2626;
+  --amber-text: #b45309;
+  --valid-bg: rgba(22, 163, 74, 0.14);
+  --valid-border: rgba(22, 163, 74, 0.45);
+  --invalid-bg: rgba(220, 38, 38, 0.13);
+  --invalid-border: rgba(220, 38, 38, 0.45);
+}
+[data-theme="y2k-blue"] body {
+  background: linear-gradient(180deg, #c1d3e4 0%, #9ab0c7 100%);
+  background-attachment: fixed;
+}
+[data-theme="y2k-blue"] .topbar {
+  background: linear-gradient(180deg, #f3f7fb 0%, #b3c8de 52%, #cbdaea 100%);
+  border-bottom: 1px solid #6b839c;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+[data-theme="y2k-blue"] .nav-tab.active {
+  background: linear-gradient(180deg, #f8fbff 0%, #e5eef8 100%);
+  border-radius: 6px 6px 0 0;
+}
+[data-theme="y2k-blue"] .card,
+[data-theme="y2k-blue"] .pattern-box:not(.status-valid):not(.status-invalid) {
+  background: linear-gradient(180deg, #f9fcff 0%, #e6eef7 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 3px rgba(14, 30, 47, 0.12);
+}
+[data-theme="y2k-blue"] .icon-btn,
+[data-theme="y2k-blue"] .btn-ghost,
+[data-theme="y2k-blue"] .btn-accent,
+[data-theme="y2k-blue"] .theme-select {
+  background: linear-gradient(180deg, #ffffff 0%, #d2dfed 100%);
+  box-shadow: inset 0 1px 0 #ffffff;
+  color: #0e1e2f;
+}
+[data-theme="y2k-blue"] .badge.near_dead {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(217, 119, 6, 0.4);
+}
+[data-theme="y2k-blue"] .badge.dead {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: rgba(220, 38, 38, 0.4);
+}
+
+/* 3. EDITORIAL ZINE LILAC */
+[data-theme="zine-lilac"] {
+  --bg-page: #100f14;
+  --bg-card: #18161f;
+  --bg-card-2: #221f2c;
+  --bg-detail: #131118;
+  --bg-input: #111017;
+  --border: #373046;
+  --text: #f3effb;
+  --text-muted: #9e94b0;
+  --accent: #c4b5fd;
+  --accent-hover: #a78bfa;
+  --danger: #f87171;
+  --green-text: #86efac;
+  --red-text: #fca5a5;
+  --amber-text: #fde68a;
+  --valid-bg: rgba(34, 197, 94, 0.11);
+  --valid-border: rgba(134, 239, 172, 0.42);
+  --invalid-bg: rgba(239, 68, 68, 0.11);
+  --invalid-border: rgba(252, 165, 165, 0.42);
+}
+[data-theme="zine-lilac"] .topbar {
+  background: #141219;
+  border-top: 2px solid #c4b5fd;
+}
+[data-theme="zine-lilac"] .btn-primary,
+[data-theme="zine-lilac"] .btn-accent,
+[data-theme="zine-lilac"] .pag-btn.active {
+  background: #c4b5fd;
+  border-color: #c4b5fd;
+  color: #14101d;
+}
+[data-theme="zine-lilac"] .icon-btn.copy-btn {
+  background: #c4b5fd;
+  border-color: #c4b5fd;
+  color: #14101d;
+}
+[data-theme="zine-lilac"] .icon-btn.copy-btn.copied {
+  background: var(--valid-bg);
+  border-color: var(--valid-border);
+  color: var(--green-text);
+}
+[data-theme="zine-lilac"] .badge.dead,
+[data-theme="zine-lilac"] .badge.near_dead {
+  background: rgba(196, 181, 253, 0.16);
+  border-color: rgba(196, 181, 253, 0.42);
+  color: #ddd6fe;
+}

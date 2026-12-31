@@ -24,7 +24,13 @@
           <span id="syncText">Connecting</span>
         </span>
         <button class="btn btn-xs btn-accent" id="btnCompetitive" title="Competitive Mode">⚔️ Match</button>
-        <button class="btn btn-xs btn-ghost" id="btnTheme" title="Toggle Dark/Light">🌓</button>
+        <select id="themeSelect" class="theme-select" title="Pilih Tema">
+          <option value="dark">🌙 Dark</option>
+          <option value="light">☀️ Light</option>
+          <option value="retro-sage">🖥️ Retro Sage</option>
+          <option value="y2k-blue">💿 Y2K Blue</option>
+          <option value="zine-lilac">📰 Zine Lilac</option>
+        </select>
         <button class="btn btn-xs btn-ghost hidden" id="btnAccountMenu" title="Account">👤 <span id="userBadgeName">User</span></button>
       </div>
     </div>
@@ -403,6 +409,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=4"></script>
+  <script type="module" src="js/app.js?v=5"></script>
 </body>
 </html>
