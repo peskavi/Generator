@@ -717,8 +717,9 @@ function bindEvents() {
       }
       if (action === 'copy') {
         if (await copyTextSafe(pattern)) {
-          btn.textContent = 'Copied!'; btn.classList.add('copied');
-          setTimeout(() => { btn.textContent = 'COPY'; btn.classList.remove('copied'); }, 1100);
+          const origHtml = btn.innerHTML;
+          btn.textContent = '✓'; btn.classList.add('copied');
+          setTimeout(() => { btn.innerHTML = origHtml; btn.classList.remove('copied'); }, 1100);
         }
         return;
       }

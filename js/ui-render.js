@@ -112,7 +112,9 @@ function buildPatternItemNode(item) {
   const selIdx = (appState.selectedPatterns || []).indexOf(item.pattern);
 
   const box = document.createElement('div');
-  box.className = `pattern-box ${statusClass}`;
+  const prioClass = item.is_priority ? "is-priority" : "";
+  const barPct = Math.min(100, Math.max(8, Math.round(Math.log10(item.ratio + 1) * 42)));
+  box.className = `pattern-box ${statusClass} ${prioClass}`;
   box.dataset.pattern = item.pattern;
   box.innerHTML = `
     <div class="pbox-top">
@@ -122,7 +124,7 @@ function buildPatternItemNode(item) {
       </div>
       <div class="pbox-actions">
         <button class="icon-btn sel-btn ${selIdx >= 0 ? 'selected' : ''}" data-action="select-copy" title="Pilih Copy (Maks 5)">${selIdx >= 0 ? '✓' + (selIdx + 1) : '+'}</button>
-        <button class="icon-btn copy-btn" data-action="copy">COPY</button>
+        <button class="icon-btn copy-btn" data-action="copy" title="Copy Pattern"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
         <button class="icon-btn val-btn ${item.validation_status === 'valid' ? 'active-valid' : ''}" data-action="valid">✓</button>
         <button class="icon-btn val-btn ${item.validation_status === 'invalid' ? 'active-invalid' : ''}" data-action="invalid">✕</button>
         <button class="icon-btn" data-action="expand">${isExpanded ? '▴' : '▾'}</button>
@@ -134,6 +136,7 @@ function buildPatternItemNode(item) {
       <span class="badge meta-hide-comp">Len ${item.len}</span>
       ${metaUpdate}
     </div>
+    <div class="pbox-strength-bar"><div class="pbox-strength-fill" style="width:${barPct}%"></div></div>
     <div class="pbox-metrics">
       <div class="metric-row">
         <span class="metric-label">Trigger</span>

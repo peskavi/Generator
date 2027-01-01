@@ -405,35 +405,47 @@ body.competitive-active .pbox-meta .meta-hide-comp { display: none; }
 }
 
 /* DESKTOP 2-COLUMN LAYOUT & BOTANICAL GOLD THEME */
+.icon-btn.copy-btn { min-width: 34px; padding: 0 6px; }
+.valid-user-name { color: #ebd082; font-weight: 600; }
+[data-theme="light"] .valid-user-name { color: #92400e; }
+
+.pbox-strength-bar {
+  height: 4px; width: 100%; border-radius: 99px;
+  background: rgba(255,255,255,0.06); margin: 5px 0 2px; overflow: hidden;
+}
+.pbox-strength-fill {
+  height: 100%; border-radius: 99px;
+  background: linear-gradient(90deg, var(--accent) 0%, transparent 100%);
+  opacity: 0.75;
+}
+
+/* Status pembeda umum (Valid / Invalid / Priority / Netral) */
+.pattern-box.is-priority:not(.status-valid):not(.status-invalid) {
+  border-color: rgba(232, 207, 166, 0.78);
+  box-shadow: 0 0 16px rgba(212, 180, 131, 0.24), inset 0 0 10px rgba(212, 180, 131, 0.08);
+}
+.pattern-box.is-priority.status-valid {
+  box-shadow: 0 0 0 1px rgba(232, 207, 166, 0.75), 0 0 16px rgba(212, 180, 131, 0.22);
+}
+.pattern-box.is-priority.status-invalid {
+  box-shadow: 0 0 0 1px rgba(232, 207, 166, 0.75), 0 0 16px rgba(212, 180, 131, 0.18);
+}
+
 @media (min-width: 1024px) {
   .topbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 0.65rem 1.5rem;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 1rem; padding: 0.65rem 1.5rem;
   }
   .topbar-row { display: contents; }
   .brand { order: 1; }
   .nav-tabs { order: 2; margin-top: 0; gap: 0.75rem; }
   .topbar-actions { order: 3; }
 
-  .container {
-    max-width: 1440px;
-    padding: 1.25rem 1.75rem 70px;
-  }
-  .gen-layout {
-    display: grid;
-    grid-template-columns: 390px 1fr;
-    gap: 1.5rem;
-    align-items: start;
-  }
+  .container { max-width: 1440px; padding: 1.25rem 1.75rem 70px; }
+  .gen-layout { display: grid; grid-template-columns: 390px 1fr; gap: 1.5rem; align-items: start; }
   .gen-sidebar {
-    position: sticky;
-    top: 4.5rem;
-    max-height: calc(100vh - 5.25rem);
-    overflow-y: auto;
-    padding-right: 0.25rem;
+    position: sticky; top: 4.5rem; max-height: calc(100vh - 5.25rem);
+    overflow-y: auto; padding-right: 0.25rem;
   }
   .gen-main { min-width: 0; }
   .gen-main .pagination-bar { margin-top: 0; }
@@ -441,32 +453,30 @@ body.competitive-active .pbox-meta .meta-hide-comp { display: none; }
   body.competitive-active .gen-sidebar { display: none; }
 }
 
-/* BOTANICAL DARK EMERALD + CROPPED REALISTIC FLORAL ASSETS */
+/* BOTANICAL DARK EMERALD + 8 CROPPED FLORAL ASSETS */
 [data-theme="botanical-gold"] {
   --bg-page: #131f1b;
   --bg-card: #1a2a25;
   --bg-card-2: #21342e;
   --bg-detail: #111b18;
   --bg-input: #101a17;
-  --border: rgba(212, 180, 131, 0.35);
+  --border: rgba(212, 180, 131, 0.26);
   --text: #f4efe6;
   --text-muted: #a3b8b0;
   --accent: #d4b483;
   --accent-hover: #b8945e;
   --danger: #d96b6b;
-  --green-text: #52b788;
-  --red-text: #d96b6b;
-  --amber-text: #e8cfa6;
-  --valid-bg: rgba(82, 183, 136, 0.14);
-  --valid-border: rgba(82, 183, 136, 0.45);
-  --invalid-bg: rgba(217, 107, 107, 0.14);
-  --invalid-border: rgba(217, 107, 107, 0.45);
+  --green-text: #5be09d;
+  --red-text: #f28585;
+  --amber-text: #f3d79b;
+  --valid-bg: rgba(46, 175, 114, 0.17);
+  --valid-border: rgba(91, 224, 157, 0.62);
+  --invalid-bg: rgba(220, 78, 78, 0.17);
+  --invalid-border: rgba(242, 133, 133, 0.62);
 }
 
 [data-theme="botanical-gold"] body {
-  position: relative;
-  overflow-x: hidden;
-  background-color: #131f1b;
+  position: relative; overflow-x: hidden; background-color: #131f1b;
   background-image:
     radial-gradient(circle at 12% 18%, rgba(212, 180, 131, 0.08) 0%, transparent 42%),
     radial-gradient(circle at 88% 82%, rgba(168, 92, 104, 0.09) 0%, transparent 45%),
@@ -476,265 +486,158 @@ body.competitive-active .pbox-meta .meta-hide-comp { display: none; }
   -webkit-font-smoothing: antialiased;
 }
 
-/* Lili pink lembut di kiri bawah & bunga emas di kanan atas layar */
+/* Ranting vertikal kiri & buket besar kanan bawah halaman */
 [data-theme="botanical-gold"] body::before,
 [data-theme="botanical-gold"] body::after {
-  content: '';
-  position: fixed;
-  background-size: contain;
-  background-repeat: no-repeat;
-  mix-blend-mode: lighten;
-  pointer-events: none;
-  z-index: 0;
-  -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,1) 35%, rgba(0,0,0,0) 76%);
-  mask-image: radial-gradient(circle, rgba(0,0,0,1) 35%, rgba(0,0,0,0) 76%);
+  content: ''; position: fixed; background-size: contain; background-repeat: no-repeat;
+  mix-blend-mode: lighten; pointer-events: none; z-index: 0;
+  -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,1) 42%, rgba(0,0,0,0) 80%);
+  mask-image: radial-gradient(circle, rgba(0,0,0,1) 42%, rgba(0,0,0,0) 80%);
 }
 [data-theme="botanical-gold"] body::before {
-  bottom: -15px;
-  left: -25px;
-  width: 260px;
-  height: 320px;
-  background-image: url('../assets/floral-lily.png');
-  background-position: bottom left;
-  opacity: 0.25;
+  bottom: 0; left: -12px; width: 200px; height: 420px;
+  background-image: url('../assets/fb-vine.png'); background-position: bottom left; opacity: 0.34;
 }
 [data-theme="botanical-gold"] body::after {
-  top: 56px;
-  right: -20px;
-  width: 250px;
-  height: 290px;
-  background-image: url('../assets/floral-gold.png');
-  background-position: top right;
-  opacity: 0.24;
+  bottom: -10px; right: -10px; width: 320px; height: 290px;
+  background-image: url('../assets/fb-grand.png'); background-position: bottom right; opacity: 0.28;
 }
 
-[data-theme="botanical-gold"] .container {
-  position: relative;
-  z-index: 1;
-}
+[data-theme="botanical-gold"] .container { position: relative; z-index: 1; }
 
-/* Header dengan buket bunga utama di kanan/tengah */
 [data-theme="botanical-gold"] .topbar {
   background-color: #131f1b;
   border-bottom: 1px solid rgba(212, 180, 131, 0.65);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
   overflow: hidden;
 }
-
 [data-theme="botanical-gold"] .topbar::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: url('../assets/floral-header.png');
-  background-size: auto 155%;
-  background-repeat: no-repeat;
-  background-position: right center;
-  mix-blend-mode: lighten;
-  opacity: 0.48;
-  filter: saturate(0.95) contrast(1.08);
-  -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.65) 45%, rgba(0,0,0,1) 88%);
-  mask-image: linear-gradient(90deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.65) 45%, rgba(0,0,0,1) 88%);
-  pointer-events: none;
-  z-index: 0;
+  content: ''; position: absolute; inset: 0;
+  background-image: url('../assets/fb-spray.png');
+  background-size: auto 135%; background-repeat: no-repeat; background-position: right center;
+  mix-blend-mode: lighten; opacity: 0.55;
+  -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.7) 50%, rgba(0,0,0,1) 90%);
+  mask-image: linear-gradient(90deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.7) 50%, rgba(0,0,0,1) 90%);
+  pointer-events: none; z-index: 0;
 }
-
 [data-theme="botanical-gold"] .topbar::after {
-  content: '';
-  position: absolute;
-  inset: 5px 8px;
-  border: 1px solid rgba(212, 180, 131, 0.24);
-  border-radius: 8px;
-  pointer-events: none;
-  z-index: 1;
+  content: ''; position: absolute; inset: 5px 8px;
+  border: 1px solid rgba(212, 180, 131, 0.25); border-radius: 8px;
+  pointer-events: none; z-index: 1;
 }
-
-[data-theme="botanical-gold"] .topbar > * {
-  position: relative;
-  z-index: 2;
-}
+[data-theme="botanical-gold"] .topbar > * { position: relative; z-index: 2; }
 
 [data-theme="botanical-gold"] .brand-title {
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 1.35rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: #f4efe6;
+  font-size: 1.35rem; font-weight: 700; letter-spacing: 0.02em; color: #f4efe6;
 }
-
 [data-theme="botanical-gold"] .card h2,
 [data-theme="botanical-gold"] .card h3,
 [data-theme="botanical-gold"] .card h4,
 [data-theme="botanical-gold"] .card-head-toggle strong {
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 1.15rem;
-  font-weight: 600;
-  color: #e8cfa6;
+  font-size: 1.15rem; font-weight: 600; color: #e8cfa6;
 }
 
-[data-theme="botanical-gold"] .nav-tab {
-  color: #a3b8b0;
-  position: relative;
-  border-bottom: none;
-}
-[data-theme="botanical-gold"] .nav-tab.active {
-  color: #e8cfa6;
-}
+[data-theme="botanical-gold"] .nav-tab { color: #a3b8b0; position: relative; border-bottom: none; }
+[data-theme="botanical-gold"] .nav-tab.active { color: #e8cfa6; }
 [data-theme="botanical-gold"] .nav-tab.active::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
   background: linear-gradient(135deg, #dfc294 0%, #b8945e 100%);
-  box-shadow: 0 0 8px #d4b483;
-  border-radius: 2px;
+  box-shadow: 0 0 8px #d4b483; border-radius: 2px;
 }
 
-/* Kartu utama dengan bunga emas di kanan atas & ranting di kiri bawah */
 [data-theme="botanical-gold"] .card {
   position: relative;
   background: linear-gradient(145deg, rgba(28, 45, 39, 0.90) 0%, rgba(17, 28, 24, 0.95) 100%);
-  border: 1px solid rgba(212, 180, 131, 0.35);
-  border-radius: 14px;
-  box-shadow:
-    0 12px 30px rgba(5, 10, 8, 0.55),
-    inset 0 0 0 3px rgba(19, 31, 27, 0.4),
-    inset 0 0 0 4px rgba(212, 180, 131, 0.14);
-  overflow: hidden;
-  z-index: 1;
+  border: 1px solid rgba(212, 180, 131, 0.35); border-radius: 14px;
+  box-shadow: 0 12px 30px rgba(5, 10, 8, 0.55), inset 0 0 0 3px rgba(19, 31, 27, 0.4), inset 0 0 0 4px rgba(212, 180, 131, 0.14);
+  overflow: hidden; z-index: 1;
 }
-
 [data-theme="botanical-gold"] .card::before {
-  content: '';
-  position: absolute;
-  top: -14px;
-  right: -12px;
-  width: 155px;
-  height: 155px;
-  background-image: url('../assets/floral-gold.png');
-  background-size: contain;
-  background-repeat: no-repeat;
-  background-position: top right;
-  mix-blend-mode: lighten;
-  opacity: 0.32;
-  -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,1) 24%, rgba(0,0,0,0) 74%);
-  mask-image: radial-gradient(circle, rgba(0,0,0,1) 24%, rgba(0,0,0,0) 74%);
-  pointer-events: none;
-  z-index: 0;
+  content: ''; position: absolute; top: -10px; right: -10px; width: 150px; height: 150px;
+  background-image: url('../assets/fb-plum.png');
+  background-size: contain; background-repeat: no-repeat; background-position: top right;
+  mix-blend-mode: lighten; opacity: 0.38;
+  -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,1) 30%, rgba(0,0,0,0) 78%);
+  mask-image: radial-gradient(circle, rgba(0,0,0,1) 30%, rgba(0,0,0,0) 78%);
+  pointer-events: none; z-index: 0;
 }
+[data-theme="botanical-gold"] .card > * { position: relative; z-index: 2; }
 
-[data-theme="botanical-gold"] .card::after {
-  content: '';
-  position: absolute;
-  bottom: -8px;
-  left: -8px;
-  width: 115px;
-  height: 90px;
-  background-image: url('../assets/floral-fern.png');
-  background-size: contain;
-  background-repeat: no-repeat;
-  background-position: bottom left;
-  mix-blend-mode: lighten;
-  opacity: 0.28;
-  pointer-events: none;
-  z-index: 0;
-}
-
-[data-theme="botanical-gold"] .card > * {
-  position: relative;
-  z-index: 2;
-}
-
-[data-theme="botanical-gold"] .stats-grid {
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.45rem;
-}
+[data-theme="botanical-gold"] .stats-grid { grid-template-columns: repeat(3, 1fr); gap: 0.45rem; }
 [data-theme="botanical-gold"] .stat-chip {
-  background: #101a17;
-  border: 1px solid rgba(212, 180, 131, 0.28);
-  border-radius: 8px;
-  padding: 0.45rem 0.6rem;
+  background: #101a17; border: 1px solid rgba(212, 180, 131, 0.28); border-radius: 8px; padding: 0.45rem 0.6rem;
 }
-[data-theme="botanical-gold"] .stat-chip.active {
-  border-color: #d4b483;
-  background: rgba(212, 180, 131, 0.10);
-  box-shadow: none;
+[data-theme="botanical-gold"] .stat-chip.active { border-color: #d4b483; background: rgba(212, 180, 131, 0.10); box-shadow: none; }
+
+/* Pattern Box: Netral vs Valid vs Invalid vs Favorit + Bunga Sudut Bergantian */
+[data-theme="botanical-gold"] .pattern-box {
+  position: relative; overflow: hidden; border-radius: 12px;
+}
+[data-theme="botanical-gold"] .pattern-box > * { position: relative; z-index: 2; }
+[data-theme="botanical-gold"] .pattern-box:not(.status-valid):not(.status-invalid) {
+  background: linear-gradient(145deg, rgba(24, 40, 34, 0.94) 0%, rgba(16, 27, 23, 0.97) 100%);
+  border: 1px solid rgba(212, 180, 131, 0.26);
+  box-shadow: 0 6px 18px rgba(5, 10, 8, 0.45);
+}
+[data-theme="botanical-gold"] .pattern-box.status-valid {
+  background: linear-gradient(145deg, rgba(35, 115, 78, 0.34) 0%, rgba(19, 54, 38, 0.90) 100%);
+  border: 1.5px solid rgba(91, 224, 157, 0.68);
+}
+[data-theme="botanical-gold"] .pattern-box.status-invalid {
+  background: linear-gradient(145deg, rgba(135, 42, 46, 0.34) 0%, rgba(56, 21, 24, 0.90) 100%);
+  border: 1.5px solid rgba(242, 133, 133, 0.68);
+}
+[data-theme="botanical-gold"] .pattern-box.is-priority {
+  border-color: #ebd082;
+  box-shadow: 0 0 18px rgba(232, 207, 166, 0.28), inset 0 0 12px rgba(212, 180, 131, 0.12);
+}
+[data-theme="botanical-gold"] .pattern-box.is-priority.status-valid {
+  border-color: #7ee8b2;
+  box-shadow: 0 0 0 1.5px #ebd082, 0 0 18px rgba(232, 207, 166, 0.25);
+}
+[data-theme="botanical-gold"] .pattern-box.is-priority.status-invalid {
+  border-color: #f59b9b;
+  box-shadow: 0 0 0 1.5px #ebd082, 0 0 18px rgba(232, 207, 166, 0.22);
 }
 
-/* Pattern Box dengan ranting halus */
-[data-theme="botanical-gold"] .pattern-box {
-  position: relative;
-  overflow: hidden;
-  border-radius: 12px;
+/* Ornamen Bunga Bergantian di Pojok Kanan Bawah Tiap Pattern Box */
+[data-theme="botanical-gold"] .pattern-box::after {
+  content: ''; position: absolute; bottom: -6px; right: -4px; width: 118px; height: 92px;
+  background-size: contain; background-repeat: no-repeat; background-position: bottom right;
+  mix-blend-mode: lighten; opacity: 0.42; pointer-events: none; z-index: 0;
+  -webkit-mask-image: radial-gradient(circle at 80% 80%, rgba(0,0,0,1) 35%, rgba(0,0,0,0) 82%);
+  mask-image: radial-gradient(circle at 80% 80%, rgba(0,0,0,1) 35%, rgba(0,0,0,0) 82%);
 }
-[data-theme="botanical-gold"] .pattern-box > * {
-  position: relative;
-  z-index: 2;
-}
-[data-theme="botanical-gold"] .pattern-box:not(.status-valid):not(.status-invalid) {
-  background: linear-gradient(145deg, rgba(28, 45, 39, 0.90) 0%, rgba(17, 28, 24, 0.95) 100%);
-  border: 1px solid rgba(212, 180, 131, 0.32);
-  box-shadow: 0 8px 20px rgba(5, 10, 8, 0.45);
-}
-[data-theme="botanical-gold"] .pattern-box:not(.status-valid):not(.status-invalid)::after {
-  content: '';
-  position: absolute;
-  bottom: -6px;
-  right: 4px;
-  width: 115px;
-  height: 75px;
-  background-image: url('../assets/floral-fern.png');
-  background-size: contain;
-  background-repeat: no-repeat;
-  background-position: bottom right;
-  mix-blend-mode: lighten;
-  opacity: 0.22;
-  pointer-events: none;
-  z-index: 0;
-}
-[data-theme="botanical-gold"] .pattern-box:hover {
-  border-color: rgba(212, 180, 131, 0.65);
-  box-shadow: 0 0 18px rgba(212, 180, 131, 0.18);
+[data-theme="botanical-gold"] .pattern-item:nth-child(4n+1) .pattern-box::after { background-image: url('../assets/fb-roses.png'); }
+[data-theme="botanical-gold"] .pattern-item:nth-child(4n+2) .pattern-box::after { background-image: url('../assets/fb-gold.png'); }
+[data-theme="botanical-gold"] .pattern-item:nth-child(4n+3) .pattern-box::after { background-image: url('../assets/fb-lily.png'); }
+[data-theme="botanical-gold"] .pattern-item:nth-child(4n+4) .pattern-box::after { background-image: url('../assets/fb-peach.png'); }
+
+[data-theme="botanical-gold"] .valid-user-name {
+  color: #f3d79b;
+  font-weight: 700;
+  text-shadow: 0 0 8px rgba(235, 208, 130, 0.35);
 }
 
 [data-theme="botanical-gold"] input,
 [data-theme="botanical-gold"] select {
-  background-color: #101a17;
-  border: 1px solid rgba(212, 180, 131, 0.28);
-  color: #f4efe6;
+  background-color: #101a17; border: 1px solid rgba(212, 180, 131, 0.28); color: #f4efe6;
 }
 [data-theme="botanical-gold"] input:focus,
 [data-theme="botanical-gold"] select:focus {
-  border-color: #d4b483;
-  box-shadow: 0 0 12px rgba(212, 180, 131, 0.25);
+  border-color: #d4b483; box-shadow: 0 0 12px rgba(212, 180, 131, 0.25);
 }
-
 [data-theme="botanical-gold"] .btn-primary,
 [data-theme="botanical-gold"] .pag-btn.active {
   background: linear-gradient(135deg, #dfc294 0%, #b8945e 100%);
-  color: #131f1b;
-  border: 1px solid #f0dcb9;
-  font-weight: 700;
+  color: #131f1b; border: 1px solid #f0dcb9; font-weight: 700;
   box-shadow: 0 4px 16px rgba(212, 180, 131, 0.3);
 }
-
 [data-theme="botanical-gold"] .btn-accent {
-  background: rgba(212, 180, 131, 0.14);
-  color: #e8cfa6;
-  border-color: rgba(212, 180, 131, 0.55);
+  background: rgba(212, 180, 131, 0.14); color: #e8cfa6; border-color: rgba(212, 180, 131, 0.55);
 }
-
-[data-theme="botanical-gold"] .badge.strong {
-  background: rgba(82, 183, 136, 0.14);
-  border-color: rgba(82, 183, 136, 0.38);
-}
-[data-theme="botanical-gold"] .badge.near_dead {
-  background: rgba(212, 180, 131, 0.14);
-  border-color: rgba(212, 180, 131, 0.55);
-  color: #e8cfa6;
-}
-[data-theme="botanical-gold"] .badge.dead {
-  background: rgba(217, 107, 107, 0.14);
-  border-color: rgba(217, 107, 107, 0.38);
-}
+[data-theme="botanical-gold"] .badge.strong { background: rgba(82, 183, 136, 0.16); border-color: rgba(82, 183, 136, 0.42); }
+[data-theme="botanical-gold"] .badge.near_dead { background: rgba(212, 180, 131, 0.16); border-color: rgba(212, 180, 131, 0.55); color: #e8cfa6; }
+[data-theme="botanical-gold"] .badge.dead { background: rgba(217, 107, 107, 0.16); border-color: rgba(217, 107, 107, 0.42); }
