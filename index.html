@@ -28,7 +28,7 @@
           <option value="dark">🌙 Dark</option>
           <option value="light">☀️ Light</option>
           <option value="retro-sage">🖥️ Retro Sage</option>
-          <option value="y2k-blue">💿 Y2K Blue</option>
+          <option value="botanical-gold">🌿 Botanical</option>
           <option value="zine-lilac">📰 Zine Lilac</option>
         </select>
         <button class="btn btn-xs btn-ghost hidden" id="btnAccountMenu" title="Account">👤 <span id="userBadgeName">User</span></button>
@@ -156,6 +156,8 @@
     </section>
 
     <section id="tab-generator" class="tab-panel">
+      <div class="gen-layout">
+      <aside class="gen-sidebar">
       <div class="card compact-card" id="scanPanel">
         <div class="card-head-toggle" id="toggleScanHeader">
           <div><strong>🔍 Auto Discovery Engine</strong> <span class="muted small" id="scanMetaText">Belum ada scan aktif</span></div>
@@ -250,6 +252,8 @@
         </div>
       </div>
 
+            </aside>
+      <div class="gen-main">
       <div class="pagination-bar" id="paginationTop">
         <div class="pag-info" id="pagInfoText">Showing 0 patterns</div>
         <div class="pag-size">
@@ -269,6 +273,10 @@
         </form>
       </div>
     </section>
+          </div>
+      </div>
+    </section>
+
     <section id="tab-dictionary" class="tab-panel hidden">
       <div class="card">
         <h3>📚 Database Kamus Permanen (Shared)</h3>
@@ -409,6 +417,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=5"></script>
+  <script type="module" src="js/app.js?v=6"></script>
 </body>
 </html>

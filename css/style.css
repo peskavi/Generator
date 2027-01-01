@@ -319,62 +319,6 @@ body.competitive-active .pbox-meta .meta-hide-comp { display: none; }
   border-color: rgba(243, 139, 168, 0.4);
 }
 
-/* 2. Y2K METALLIC BLUE */
-[data-theme="y2k-blue"] {
-  --bg-page: #a8bdd2;
-  --bg-card: #eef4fa;
-  --bg-card-2: #dce7f3;
-  --bg-detail: #e4edf7;
-  --bg-input: #ffffff;
-  --border: #7b93ad;
-  --text: #0e1e2f;
-  --text-muted: #496077;
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
-  --danger: #dc2626;
-  --green-text: #15803d;
-  --red-text: #dc2626;
-  --amber-text: #b45309;
-  --valid-bg: rgba(22, 163, 74, 0.14);
-  --valid-border: rgba(22, 163, 74, 0.45);
-  --invalid-bg: rgba(220, 38, 38, 0.13);
-  --invalid-border: rgba(220, 38, 38, 0.45);
-}
-[data-theme="y2k-blue"] body {
-  background: linear-gradient(180deg, #c1d3e4 0%, #9ab0c7 100%);
-  background-attachment: fixed;
-}
-[data-theme="y2k-blue"] .topbar {
-  background: linear-gradient(180deg, #f3f7fb 0%, #b3c8de 52%, #cbdaea 100%);
-  border-bottom: 1px solid #6b839c;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-}
-[data-theme="y2k-blue"] .nav-tab.active {
-  background: linear-gradient(180deg, #f8fbff 0%, #e5eef8 100%);
-  border-radius: 6px 6px 0 0;
-}
-[data-theme="y2k-blue"] .card,
-[data-theme="y2k-blue"] .pattern-box:not(.status-valid):not(.status-invalid) {
-  background: linear-gradient(180deg, #f9fcff 0%, #e6eef7 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 3px rgba(14, 30, 47, 0.12);
-}
-[data-theme="y2k-blue"] .icon-btn,
-[data-theme="y2k-blue"] .btn-ghost,
-[data-theme="y2k-blue"] .btn-accent,
-[data-theme="y2k-blue"] .theme-select {
-  background: linear-gradient(180deg, #ffffff 0%, #d2dfed 100%);
-  box-shadow: inset 0 1px 0 #ffffff;
-  color: #0e1e2f;
-}
-[data-theme="y2k-blue"] .badge.near_dead {
-  background: rgba(245, 158, 11, 0.18);
-  border-color: rgba(217, 119, 6, 0.4);
-}
-[data-theme="y2k-blue"] .badge.dead {
-  background: rgba(239, 68, 68, 0.15);
-  border-color: rgba(220, 38, 38, 0.4);
-}
-
 /* 3. EDITORIAL ZINE LILAC */
 [data-theme="zine-lilac"] {
   --bg-page: #100f14;
@@ -458,4 +402,155 @@ body.competitive-active .pbox-meta .meta-hide-comp { display: none; }
   text-shadow:
     0 0 5px rgba(125, 249, 210, 0.65),
     0 0 11px rgba(88, 214, 182, 0.35);
+}
+
+/* DESKTOP 2-COLUMN LAYOUT & BOTANICAL GOLD THEME */
+@media (min-width: 900px) {
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 8px 20px;
+  }
+  .topbar-row { display: contents; }
+  .brand { order: 1; }
+  .nav-tabs { order: 2; margin-top: 0; }
+  .topbar-actions { order: 3; }
+
+  .container {
+    max-width: 1320px;
+    padding: 14px 20px 70px;
+  }
+  .gen-layout {
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+  .gen-sidebar {
+    position: sticky;
+    top: 64px;
+    max-height: calc(100vh - 78px);
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .gen-main { min-width: 0; }
+  .gen-main .pagination-bar { margin-top: 0; }
+  body.competitive-active .gen-layout { grid-template-columns: 1fr; }
+  body.competitive-active .gen-sidebar { display: none; }
+}
+
+/* BOTANICAL GOLD THEME */
+[data-theme="botanical-gold"] {
+  --bg-page: #0c1813;
+  --bg-card: #12221b;
+  --bg-card-2: #182c23;
+  --bg-detail: #0e1b16;
+  --bg-input: #0c1712;
+  --border: rgba(202, 168, 96, 0.34);
+  --text: #f2ede0;
+  --text-muted: #a3b1a2;
+  --accent: #d4af64;
+  --accent-hover: #b89348;
+  --danger: #d96b75;
+  --green-text: #74d99f;
+  --red-text: #f28b95;
+  --amber-text: #ebd082;
+  --valid-bg: rgba(34, 197, 94, 0.11);
+  --valid-border: rgba(116, 217, 159, 0.42);
+  --invalid-bg: rgba(217, 107, 117, 0.11);
+  --invalid-border: rgba(242, 139, 149, 0.42);
+}
+
+[data-theme="botanical-gold"] body {
+  background: radial-gradient(circle at 18% 12%, #162b22 0%, #0b1611 65%, #08100d 100%);
+  background-attachment: fixed;
+}
+
+[data-theme="botanical-gold"] .topbar {
+  background: linear-gradient(180deg, rgba(20, 38, 30, 0.96) 0%, rgba(14, 28, 22, 0.96) 100%);
+  border-bottom: 1px solid rgba(202, 168, 96, 0.42);
+  position: sticky;
+  overflow: hidden;
+}
+
+[data-theme="botanical-gold"] .topbar::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  right: 12px;
+  width: 190px;
+  height: 62px;
+  opacity: 0.24;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 70'%3E%3Cg fill='none' stroke='%23d4af64' stroke-width='1.3'%3E%3Cpath d='M10,55 Q70,25 140,35 T210,18'/%3E%3Cpath d='M65,33 C55,15 75,10 82,27 C72,30 68,32 65,33 Z' fill='%23d4af64' fill-opacity='0.22'/%3E%3Cpath d='M115,34 C112,14 132,12 134,30 C125,33 120,34 115,34 Z' fill='%238fb98e' fill-opacity='0.25'/%3E%3Ccircle cx='168' cy='26' r='6' fill='%23c97b84' fill-opacity='0.45'/%3E%3Ccircle cx='168' cy='26' r='2.2' fill='%23ebd082'/%3E%3Cpath d='M186,23 C192,10 206,14 198,27 Z' fill='%238fb98e' fill-opacity='0.25'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+[data-theme="botanical-gold"] .card,
+[data-theme="botanical-gold"] .pattern-box:not(.status-valid):not(.status-invalid) {
+  background: linear-gradient(180deg, rgba(20, 37, 30, 0.94) 0%, rgba(15, 29, 23, 0.96) 100%);
+  box-shadow: inset 0 0 0 1px rgba(212, 175, 100, 0.10), 0 4px 14px rgba(0, 0, 0, 0.25);
+  position: relative;
+}
+
+[data-theme="botanical-gold"] .pattern-box {
+  position: relative;
+  overflow: hidden;
+}
+[data-theme="botanical-gold"] .pattern-box > * {
+  position: relative;
+  z-index: 1;
+}
+[data-theme="botanical-gold"] .pattern-box::after {
+  content: "";
+  position: absolute;
+  bottom: -6px;
+  right: -4px;
+  width: 96px;
+  height: 44px;
+  opacity: 0.16;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 55'%3E%3Cg fill='none' stroke='%23d4af64' stroke-width='1.2'%3E%3Cpath d='M10,48 Q55,32 112,12'/%3E%3Cpath d='M48,35 C42,20 58,17 62,31 Z' fill='%238fb98e' fill-opacity='0.3'/%3E%3Cpath d='M82,22 C80,8 96,8 96,21 Z' fill='%23d4af64' fill-opacity='0.3'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+[data-theme="botanical-gold"] .btn-primary,
+[data-theme="botanical-gold"] .pag-btn.active {
+  background: linear-gradient(135deg, #dfc07c 0%, #b38c42 100%);
+  border-color: #d4af64;
+  color: #111b15;
+  font-weight: 700;
+}
+
+[data-theme="botanical-gold"] .btn-accent {
+  background: rgba(212, 175, 100, 0.14);
+  border-color: rgba(212, 175, 100, 0.45);
+  color: #ebd082;
+}
+
+[data-theme="botanical-gold"] .nav-tab.active {
+  color: #ebd082;
+  border-bottom-color: #d4af64;
+}
+
+[data-theme="botanical-gold"] .stat-chip.active {
+  border-color: #d4af64;
+  box-shadow: inset 0 0 0 1px #d4af64;
+}
+
+[data-theme="botanical-gold"] .badge.strong {
+  background: rgba(116, 217, 159, 0.12);
+  border-color: rgba(116, 217, 159, 0.35);
+}
+[data-theme="botanical-gold"] .badge.near_dead {
+  background: rgba(235, 208, 130, 0.13);
+  border-color: rgba(235, 208, 130, 0.4);
+}
+[data-theme="botanical-gold"] .badge.dead {
+  background: rgba(242, 139, 149, 0.13);
+  border-color: rgba(242, 139, 149, 0.4);
 }

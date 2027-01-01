@@ -954,7 +954,7 @@ function bindEvents() {
 
 
 function applyAppTheme(theme) {
-  const valid = ['dark', 'light', 'retro-sage', 'y2k-blue', 'zine-lilac'];
+  const valid = ['dark', 'light', 'retro-sage', 'zine-lilac', 'botanical-gold'];
   const chosen = valid.includes(theme) ? theme : 'dark';
   document.documentElement.setAttribute('data-theme', chosen);
   localStorage.setItem('lexigen_theme', chosen);
@@ -964,7 +964,7 @@ function applyAppTheme(theme) {
     'dark': '#0f1419',
     'light': '#f3f5f8',
     'retro-sage': '#111510',
-    'y2k-blue': '#a8bdd2',
+    'botanical-gold': '#0e1b16',
     'zine-lilac': '#100f14'
   };
   const m = document.querySelector('meta[name="theme-color"]');
